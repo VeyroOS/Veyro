@@ -42,20 +42,20 @@ while IFS= read -r -d '' f; do
 done < <(find src -name "*.c" -print0)
 
 # Линковка
-echo "LD  build/myos.bin"
+echo "LD  build/Veyro.bin"
 
 ./zig/zig ld.lld \
     -m elf_i386 \
     -z noseparate-code \
     -z max-page-size=0x1000 \
     -T src/linker.ld \
-    -o build/myos.bin \
+    -o build/Veyro.bin \
     $(find build -name "*.o")
 
 # Проверка multiboot-заголовка (как это делает GRUB)
 python3 - <<'PY'
 import struct,sys
-d=open("build/myos.bin","rb").read(8192)
+d=open("build/Veyro.bin","rb").read(8192)
 for o in range(0,len(d)-12,4):
     m,f,c=struct.unpack_from("<III",d,o)
     if m==0x1BADB002 and (m+f+c)&0xffffffff==0:
@@ -72,16 +72,16 @@ set timeout=0
 
 set gfxpayload=text
 
-menuentry "MyOS" {
-    multiboot /boot/myos.bin
+menuentry "Veyro" {
+    multiboot /boot/Veyro.bin
     boot
 }
 EOF
 
 # ISO
-cp build/myos.bin iso/boot/myos.bin
+cp build/Veyro.bin iso/boot/Veyro.bin
 
-echo "ISO build/myos.iso"
-grub-mkrescue -o build/myos.iso iso
+echo "ISO build/Veyro.iso"
+grub-mkrescue -o build/Veyro.iso iso
 
 echo "Build successful!"
