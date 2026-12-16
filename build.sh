@@ -1,0 +1,87 @@
+
+#!/usr/bin/bash
+set -e
+
+cd "$(dirname "$0")"
+mkdir -p build
+
+# Ассемблер
+while IFS= read -r -d '' f; do
+    rel="${f#src/}"
+    out="build/${rel%.s}.o"
+
+    mkdir -p "$(dirname "$out")"
+
+    if [ ! -f "$out" ] || [ "$f" -nt "$out" ]; then
+        echo "AS  $f -> $out"
+        as --32 "$f" -o "$out"
+    fi
+done < <(find src -name "*.s" -print0)
+
+# C
+while IFS= read -r -d '' f; do
+    rel="${f#src/}"
+    out="build/${rel%.c}.o"
+
+    mkdir -p "$(dirname "$out")"
+
+    if [ ! -f "$out" ] || [ "$f" -nt "$out" ]; then
+        echo "CC  $f -> $out"
+
+        ./zig/zig cc \
+            -target x86-freestanding \
+            -ffreestanding \
+            -nostdlib \
+            -m32 \
+            -fno-builtin \
+            -fno-sanitize=undefined \
+            -Isrc \
+            -Isrc/main \
+            -c "$f" -o "$out"
+    fi
+done < <(find src -name "*.c" -print0)
+
+# Линковка
+echo "LD  build/myos.bin"
+
+./zig/zig ld.lld \
+    -m elf_i386 \
+    -z noseparate-code \
+    -z max-page-size=0x1000 \
+    -T src/linker.ld \
+    -o build/myos.bin \
+    $(find build -name "*.o")
+
+# Проверка multiboot-заголовка (как это делает GRUB)
+python3 - <<'PY'
+import struct,sys
+d=open("build/myos.bin","rb").read(8192)
+for o in range(0,len(d)-12,4):
+    m,f,c=struct.unpack_from("<III",d,o)
+    if m==0x1BADB002 and (m+f+c)&0xffffffff==0:
+        print("multiboot header OK, file offset",o,"flags",hex(f)); sys.exit(0)
+print("ERROR: multiboot header not found in first 8K"); sys.exit(1)
+PY
+
+# GRUB
+mkdir -p iso/boot/grub
+
+cat > iso/boot/grub/grub.cfg << 'EOF'
+set default=0
+set timeout=0
+
+set gfxpayload=text
+
+menuentry "MyOS" {
+    multiboot /boot/myos.bin
+    boot
+}
+EOF
+
+# ISO
+cp build/myos.bin iso/boot/myos.bin
+
+echo "ISO build/myos.iso"
+grub-mkrescue -o build/myos.iso iso
+
+echo "Build successful!"
