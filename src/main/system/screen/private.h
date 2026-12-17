@@ -11,7 +11,6 @@ void vga_text_restore(void);
 void vga_text_put(int pos, uint8_t ch, uint8_t attr);
 void vga_text_scroll(void);
 void vga_text_cursor(int visible, int pos);
-const uint8_t* font_glyph(uint32_t ch);       /* 16 байт, 8x16 */
 
 /* bga.c — графика через Bochs VBE Extensions */
 int  bga_probe(void);

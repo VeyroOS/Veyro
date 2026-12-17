@@ -33,4 +33,6 @@ void draw_clear(rgba_t color);
 int draw_width(void);
 int draw_height(void);
 
+void draw_image(int x, int y, const unsigned char* rgba, int w, int h);
+
 #endif // OS_DRAW_H

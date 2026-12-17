@@ -5,6 +5,18 @@ set -e
 cd "$(dirname "$0")"
 mkdir -p build
 
+# Все .rgba -> .o
+find src -name "*.rgba" | while read -r f; do
+    rel="${f#src/}"
+    out="build/${rel%.rgba}.o"
+    mkdir -p "$(dirname "$out")"
+    if [ ! -f "$out" ] || [ "$f" -nt "$out" ]; then
+        echo "OBJCOPY $f -> $out"
+        objcopy -O elf32-i386 -B i386 -I binary "$f" "$out"
+    fi
+done
+
+
 # Ассемблер
 while IFS= read -r -d '' f; do
     rel="${f#src/}"
@@ -40,6 +52,7 @@ while IFS= read -r -d '' f; do
             -c "$f" -o "$out"
     fi
 done < <(find src -name "*.c" -print0)
+
 
 # Линковка
 echo "LD  build/Veyro.bin"

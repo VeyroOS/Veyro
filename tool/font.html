@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Font Editor → .c (UTF-8, кириллица)</title>
+    <style>
+        body{background:#1e1f22;color:#ddd;font-family:sans-serif;margin:0;padding:20px}
+        .hidden{display:none}
+        #grid{display:grid;border:1px solid #555;background:#000;image-rendering:pixelated}
+        .cell{width:20px;height:20px;box-sizing:border-box;border:1px solid #222}
+        .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:10px 0}
+        label{font-size:14px}
+        input[type=number],input[type=text]{background:#2b2d31;color:#ddd;border:1px solid #444;padding:4px}
+        button{background:#4a6cf7;color:#fff;border:none;padding:8px 14px;border-radius:4px;cursor:pointer}
+        button:hover{background:#3b5bdb}
+        #palette{width:200px;height:200px;border:1px solid #444;border-radius:4px}
+        #colorPreview{width:40px;height:40px;border:1px solid #555}
+        #glyphList{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+        .glyphItem{border:1px solid #444;padding:4px;cursor:pointer;min-width:24px;text-align:center}
+        .glyphItem.active{border-color:#4a6cf7}
+        #fileOut{width:100%;height:220px;background:#2b2d31;color:#ddd;border:1px solid #444;padding:8px;font-family:monospace;font-size:12px}
+    </style>
+</head>
+<body>
+
+<h2 id="title">Редактор шрифта</h2>
+
+<div id="setup">
+    <div class="row">
+        <label>Название шрифта: <input id="fontName" type="text" value="EN"></label>
+        <label>Размер: <input id="fontSize" type="text" value="8x8"></label>
+        <label>Ширина: <input id="w" type="number" value="8" min="1" max="64"></label>
+        <label>Высота: <input id="h" type="number" value="8" min="1" max="64"></label>
+        <button id="createBtn">Создать шрифт</button>
+        <button id="loadBtn">Загрузить .c</button>
+        <input id="loadFile" type="file" accept=".c,.txt" class="hidden">
+    </div>
+</div>
+
+<div id="editor" class="hidden">
+    <div id="toolbar" class="row">
+        <button id="addGlyphBtn">Новая буква</button>
+        <input id="glyphChar" type="text" placeholder="символ" maxlength="4">
+        <label>Размер: <input id="gW" type="number" value="8" min="1" max="64"> x
+            <input id="gH" type="number" value="8" min="1" max="64"></label>
+        <button id="pencilBtn">Карандаш</button>
+        <button id="eraserBtn">Ластик</button>
+        <label>Кисть: <input id="brushSize" type="number" value="1" min="1" max="8"></label>
+        <input id="colorPicker" type="color" value="#ffffff">
+        <div id="colorPreview"></div>
+        <button id="saveBtn">Скачать .c</button>
+    </div>
+
+    <div class="row">
+        <canvas id="palette" width="200" height="200"></canvas>
+        <div>
+            <div><input id="r" type="number" min="0" max="255" value="255"> R</div>
+            <div><input id="g" type="number" min="0" max="255" value="255"> G</div>
+            <div><input id="b" type="number" min="0" max="255" value="255"> B</div>
+            <div><input id="a" type="number" min="0" max="255" value="255"> A</div>
+        </div>
+    </div>
+
+    <div id="glyphList"></div>
+    <div id="grid"></div>
+
+    <textarea id="fileOut" readonly></textarea>
+</div>
+
+<script>
+    let fontName = 'EN';
+    let fontSize = '8x8';
+    let glyphs = []; // {char, w, h, grid: [{r,g,b,a}]}
+    let current = 0;
+    let mode = 'pencil';
+    let brush = 1;
+    let rgba = [255,255,255,255];
+
+    const setup = document.getElementById('setup');
+    const editor = document.getElementById('editor');
+    const gridEl = document.getElementById('grid');
+    const glyphList = document.getElementById('glyphList');
+    const out = document.getElementById('fileOut');
+
+    function createGlyph(ch, w, h) {
+        const g = { char: ch, w, h, grid: [] };
+        for (let i = 0; i < w * h; i++) g.grid.push({r:0,g:0,b:0,a:0});
+        glyphs.push(g);
+        current = glyphs.length - 1;
+        renderGlyphList();
+        renderGrid();
+    }
+
+    function renderGlyphList() {
+        glyphList.innerHTML = '';
+        glyphs.forEach((g, i) => {
+            const d = document.createElement('div');
+            d.className = 'glyphItem' + (i === current ? ' active' : '');
+            d.textContent = g.char;
+            d.title = 'U+' + g.char.codePointAt(0).toString(16).toUpperCase();
+            d.addEventListener('click', () => { current = i; renderGlyphList(); renderGrid(); });
+            glyphList.appendChild(d);
+        });
+    }
+
+    function renderGrid() {
+        const g = glyphs[current];
+        if (!g) return;
+        gridEl.innerHTML = '';
+        gridEl.style.gridTemplateColumns = `repeat(${g.w}, 20px)`;
+        for (let i = 0; i < g.grid.length; i++) {
+            const cell = document.createElement('div');
+            cell.className = 'cell';
+            const p = g.grid[i];
+            cell.style.background = `rgba(${p.r},${p.g},${p.b},${p.a/255})`;
+            cell.addEventListener('mousedown', (e) => { drawAt(i); e.preventDefault(); });
+            cell.addEventListener('mouseenter', (e) => { if (e.buttons === 1) drawAt(i); });
+            gridEl.appendChild(cell);
+        }
+    }
+
+    function drawAt(i) {
+        const g = glyphs[current];
+        if (!g) return;
+        const x = i % g.w, y = Math.floor(i / g.w);
+        const half = Math.floor(brush / 2);
+        for (let dy = -half; dy <= half; dy++)
+            for (let dx = -half; dx <= half; dx++) {
+                const nx = x + dx, ny = y + dy;
+                if (nx < 0 || nx >= g.w || ny < 0 || ny >= g.h) continue;
+                const idx = ny * g.w + nx;
+                g.grid[idx] = (mode === 'eraser') ? {r:0,g:0,b:0,a:0} : {r:rgba[0],g:rgba[1],b:rgba[2],a:rgba[3]};
+            }
+        renderGrid();
+    }
+
+    document.getElementById('createBtn').addEventListener('click', () => {
+        fontName = document.getElementById('fontName').value || 'EN';
+        fontSize = document.getElementById('fontSize').value || '8x8';
+        const w = +document.getElementById('w').value, h = +document.getElementById('h').value;
+        glyphs = [];
+        createGlyph('a', w, h);
+        setup.classList.add('hidden');
+        editor.classList.remove('hidden');
+        document.getElementById('title').textContent = `Редактор ${fontName} ${fontSize}`;
+    });
+
+    document.getElementById('addGlyphBtn').addEventListener('click', () => {
+        const ch = document.getElementById('glyphChar').value || '?';
+        const w = +document.getElementById('gW').value, h = +document.getElementById('gH').value;
+        createGlyph(ch, w, h);
+    });
+
+    document.getElementById('pencilBtn').addEventListener('click', () => mode = 'pencil');
+    document.getElementById('eraserBtn').addEventListener('click', () => mode = 'eraser');
+    document.getElementById('brushSize').addEventListener('input', (e) => brush = +e.target.value);
+
+    function updateFromInputs() {
+        rgba = ['r','g','b','a'].map(id => +document.getElementById(id).value);
+        document.getElementById('colorPreview').style.background = `rgba(${rgba[0]},${rgba[1]},${rgba[2]},${rgba[3]/255})`;
+        drawPalette();
+    }
+    ['r','g','b','a'].forEach(id => document.getElementById(id).addEventListener('input', updateFromInputs));
+    document.getElementById('colorPicker').addEventListener('input', (e) => {
+        const hex = e.target.value;
+        ['r','g','b'].forEach((id, i) => document.getElementById(id).value = parseInt(hex.slice(1 + i*2, 3 + i*2), 16));
+        updateFromInputs();
+    });
+
+    const canvas = document.getElementById('palette'), ctx = canvas.getContext('2d');
+    function hsvToRgb(h, s, v) {
+        const c = v*s, x = c*(1 - Math.abs(((h/60)%2)-1)), m = v-c;
+        let r,g,b;
+        if (h < 60)      {r=c;g=x;b=0;}
+        else if (h < 120){r=x;g=c;b=0;}
+        else if (h < 180){r=0;g=c;b=x;}
+        else if (h < 240){r=0;g=x;b=c;}
+        else if (h < 300){r=x;g=0;b=c;}
+        else             {r=c;g=0;b=x;}
+        return [Math.round((r+m)*255),Math.round((g+m)*255),Math.round((b+m)*255)];
+    }
+    function drawPalette() {
+        const w = canvas.width, h = canvas.height, cx = w/2, cy = h/2, r = w/2-5;
+        const img = ctx.createImageData(w,h), d = img.data;
+        for (let y=0;y<h;y++) for (let x=0;x<w;x++) {
+            const dx=x-cx, dy=y-cy, dist=Math.sqrt(dx*dx+dy*dy);
+            if (dist>r) continue;
+            const hue=(Math.atan2(dy,dx)/(2*Math.PI)+0.5)*360, sat=dist/r;
+            const [R,G,B]=hsvToRgb(hue,sat,1), idx=(y*w+x)*4;
+            d[idx]=R; d[idx+1]=G; d[idx+2]=B; d[idx+3]=255;
+        }
+        ctx.putImageData(img,0,0);
+    }
+    canvas.addEventListener('click', e => {
+        const rect=canvas.getBoundingClientRect(), x=(e.clientX-rect.left)*(canvas.width/rect.width), y=(e.clientY-rect.top)*(canvas.height/rect.height);
+        const cx=canvas.width/2, cy=canvas.height/2, r=canvas.width/2-5, dx=x-cx, dy=y-cy, dist=Math.sqrt(dx*dx+dy*dy);
+        if (dist>r) return;
+        const hue=(Math.atan2(dy,dx)/(2*Math.PI)+0.5)*360, sat=dist/r, [R,G,B]=hsvToRgb(hue,sat,1);
+        document.getElementById('r').value=R; document.getElementById('g').value=G; document.getElementById('b').value=B;
+        updateFromInputs();
+    });
+
+    /* ---- Генерация .c ---- */
+    function escapeChar(ch) {
+        if (ch === '\\') return '\\\\';
+        if (ch === '\'') return '\\\'';
+        if (ch === '\n') return '\\n';
+        return ch;
+    }
+
+    document.getElementById('saveBtn').addEventListener('click', () => {
+        let c = `/* Автогенерировано Font Editor (UTF-8) */\n`;
+        c += `#include "../../../font.h"\n\n`;
+
+        glyphs.forEach((g, i) => {
+            const bytes = [];
+            for (const p of g.grid) bytes.push(p.r, p.g, p.b, p.a);
+            c += `static const unsigned char glyph_${i}[] = {\n`;
+            for (let k=0;k<bytes.length;k++) {
+                c += bytes[k] + ',';
+                if ((k+1)%16===0) c += '\n';
+            }
+            c += `\n};\n\n`;
+        });
+
+        c += `static const glyph_t glyphs[] = {\n`;
+        glyphs.forEach((g, i) => {
+            c += `    { '${escapeChar(g.char)}', glyph_${i}, ${g.w}, ${g.h} },\n`;
+        });
+        c += `};\n\n`;
+
+        const id = 'font_' + fontName.toLowerCase().replace(/[^a-z0-9]/g, '_');
+        c += `FONT_REGISTER(${id}, "${fontName}", "${fontSize}", glyphs, sizeof(glyphs)/sizeof(glyphs[0]));\n`;
+
+        out.value = c;
+
+        const blob = new Blob([c], {type:'text/plain;charset=utf-8'});
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `${id}.c`;
+        a.click();
+    });
+
+    /* ---- Загрузка .c обратно ---- */
+    document.getElementById('loadBtn').addEventListener('click', () => document.getElementById('loadFile').click());
+    document.getElementById('loadFile').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+            try {
+                parseFontC(reader.result);
+                setup.classList.add('hidden');
+                editor.classList.remove('hidden');
+            } catch (err) {
+                alert('Ошибка парсинга: ' + err.message);
+            }
+        };
+        reader.readAsText(file, 'utf-8');
+    });
+
+    function parseFontC(text) {
+        const reg = text.match(/FONT_REGISTER\s*\(\s*[^,]+,\s*"([^"]+)"\s*,\s*"([^"]+)"/);
+        if (!reg) throw new Error('FONT_REGISTER не найден');
+        fontName = reg[1];
+        fontSize = reg[2];
+
+        const arrays = {};
+        const arrRe = /static\s+const\s+unsigned\s+char\s+(glyph_\d+)\s*\[\s*\]\s*=\s*\{([\s\S]*?)\};/g;
+        let m;
+        while ((m = arrRe.exec(text))) {
+            const name = m[1];
+            const nums = m[2].split(',').map(s => s.trim()).filter(s => s.length).map(Number);
+            arrays[name] = nums;
+        }
+
+        const table = text.match(/static\s+const\s+glyph_t\s+glyphs\s*\[\s*\]\s*=\s*\{([\s\S]*?)\};/);
+        if (!table) throw new Error('glyphs[] не найден');
+
+        const itemRe = /\{\s*'((?:\\.|[^'])*)'\s*,\s*(glyph_\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\}/g;
+        glyphs = [];
+        while ((m = itemRe.exec(table[1]))) {
+            let ch = m[1];
+            ch = ch.replace(/\\'/g, "'").replace(/\\\\/g, '\\');
+            const arr = m[2];
+            const w = +m[3], h = +m[4];
+            const bytes = arrays[arr];
+            if (!bytes) throw new Error('Нет массива ' + arr);
+            if (bytes.length !== w * h * 4) throw new Error(`Размер ${arr}: ${bytes.length}, ожидалось ${w*h*4}`);
+            const grid = [];
+            for (let i = 0; i < w * h; i++) {
+                grid.push({ r: bytes[i*4], g: bytes[i*4+1], b: bytes[i*4+2], a: bytes[i*4+3] });
+            }
+            glyphs.push({ char: ch, w, h, grid });
+        }
+
+        if (glyphs.length === 0) throw new Error('Глифы не найдены');
+        current = 0;
+        renderGlyphList();
+        renderGrid();
+        document.getElementById('title').textContent = `Редактор ${fontName} ${fontSize}`;
+    }
+
+    drawPalette();
+</script>
+</body>
+</html>
