@@ -6,15 +6,15 @@ cd "$(dirname "$0")"
 mkdir -p build
 
 # Все .rgba -> .o
-find src -name "*.rgba" | while read -r f; do
-    rel="${f#src/}"
-    out="build/${rel%.rgba}.o"
-    mkdir -p "$(dirname "$out")"
-    if [ ! -f "$out" ] || [ "$f" -nt "$out" ]; then
-        echo "OBJCOPY $f -> $out"
-        objcopy -O elf32-i386 -B i386 -I binary "$f" "$out"
-    fi
-done
+#find src -name "*.rgba" | while read -r f; do
+#    rel="${f#src/}"
+#    out="build/${rel%.rgba}.o"
+#    mkdir -p "$(dirname "$out")"
+#    if [ ! -f "$out" ] || [ "$f" -nt "$out" ]; then
+#        echo "OBJCOPY $f -> $out"
+#        objcopy -O elf32-i386 -B i386 -I binary "$f" "$out"
+#    fi
+#done
 
 
 # Ассемблер

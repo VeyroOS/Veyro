@@ -210,7 +210,7 @@
 
     document.getElementById('saveBtn').addEventListener('click', () => {
         let c = `/* Автогенерировано Font Editor (UTF-8) */\n`;
-        c += `#include "../../../font.h"\n\n`;
+        c += `#include "../../font.h"\n\n`;
 
         glyphs.forEach((g, i) => {
             const bytes = [];
