@@ -4,9 +4,9 @@
 
 #ifndef OS_CONFIGURATION_H
 #define OS_CONFIGURATION_H
-#include "main/lang/bool.h"
 //DEFAULT
 #define DEFAULT_VIDEO_MODE 1
+#define OS_NAME "Veyro"
 
 
 // debag
