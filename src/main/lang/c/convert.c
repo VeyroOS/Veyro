@@ -11,15 +11,15 @@ char* int_to_str(int value, char* buffer, int base) {
 
     char* p = buffer;
     int negative = 0;
+    unsigned int uvalue = (unsigned int)value;
 
     if (value < 0 && base == 10) {
         negative = 1;
-        value = -value;
+        uvalue = 0u - uvalue;   /* без UB для INT_MIN */
     }
 
-    char tmp[32];
+    char tmp[34];
     int i = 0;
-    unsigned int uvalue = (unsigned int)value;
 
     if (uvalue == 0) {
         tmp[i++] = '0';

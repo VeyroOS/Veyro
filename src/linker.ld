@@ -27,6 +27,14 @@ SECTIONS
         __fonts_end = .;
     }
 
+    /* Конструкторы глобальных C++-объектов (вызываются из kernel_main) */
+    .init_array ALIGN(4) :
+    {
+        __init_array_start = .;
+        KEEP(*(SORT_BY_INIT_PRIORITY(.init_array.*) .init_array))
+        __init_array_end = .;
+    }
+
     .data ALIGN(4K) :
     {
         *(.data*)
@@ -36,5 +44,12 @@ SECTIONS
     {
         *(COMMON)
         *(.bss*)
+    }
+
+    /DISCARD/ :
+    {
+        *(.eh_frame*)
+        *(.comment)
+        *(.note*)
     }
 }

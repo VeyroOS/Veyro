@@ -33,6 +33,42 @@ void draw_clear(rgba_t color);
 int draw_width(void);
 int draw_height(void);
 
+/**
+ * Нарисовать «сырую» картинку RGBA (4 байта на пиксель: R,G,B,A, без сжатия,
+ * строки сверху вниз) с левым верхним углом в (x, y). Альфа учитывается,
+ * части за пределами экрана обрезаются.
+ */
 void draw_image(int x, int y, const unsigned char* rgba, int w, int h);
+
+/* ===================== Картинки из .rgba-файлов =====================
+ * Любой файл  src/.../имя_ШxВ.rgba  при сборке (build.sh) вшивается в ядро.
+ * Размер берётся из имени файла: logo_64x32.rgba = 64x32 пикселя
+ * (в самом .rgba размера нет, это просто массив пикселей).
+ */
+typedef struct {
+    const char*          path;   /* путь от src/, напр. "os/img/logo_64x32.rgba" */
+    const char*          name;   /* то же без размера: "os/img/logo.rgba"       */
+    const unsigned char* rgba;
+    int                  w, h;
+} image_t;
+
+#define DRAW_IMG_OK         0
+#define DRAW_IMG_NO_GFX    -1   /* сейчас не графический режим */
+#define DRAW_IMG_NOT_FOUND -2   /* такого .rgba нет в ядре     */
+
+/**
+ * Найти картинку по пути. Подойдёт любой из вариантов:
+ * "os/img/logo_64x32.rgba", "os/img/logo", "logo_64x32.rgba", "logo".
+ * Возвращает NULL, если не найдена (или имя неоднозначно не проверяется:
+ * берётся первая подходящая).
+ */
+const image_t* image_find(const char* path);
+
+/** Количество вшитых картинок и доступ по номеру (для списка). */
+int            image_count(void);
+const image_t* image_at(int index);
+
+/** Нарисовать картинку по пути: draw_image_file(10, 20, "logo"). */
+int draw_image_file(int x, int y, const char* path);
 
 #endif // OS_DRAW_H

@@ -41,16 +41,56 @@ if [ "$CONFIG_UPDATE" -ne 0 ] || [ "$FULL_REBUILD" -ne 0 ]; then
     fi
 fi
 
-# Все .rgba -> .o
-#find src -name "*.rgba" | while read -r f; do
-#    rel="${f#src/}"
-#    out="build/${rel%.rgba}.o"
-#    mkdir -p "$(dirname "$out")"
-#    if [ ! -f "$out" ] || [ "$f" -nt "$out" ]; then
-#        echo "OBJCOPY $f -> $out"
-#        objcopy -O elf32-i386 -B i386 -I binary "$f" "$out"
-#    fi
-#done
+# ---- Картинки .rgba -> вшиваются в ядро ----
+# Формат: «сырой» RGBA (R,G,B,A по байту на пиксель, без сжатия).
+# Размер берётся из имени: любое_имя_ШИРИНАxВЫСОТА.rgba (logo_64x32.rgba).
+# Рисовать: draw_image_file(x, y, "logo"); в терминале: img <x> <y> <путь>
+GEN=build/gen
+mkdir -p "$GEN"
+find build -name "*.rgba.o" -delete 2>/dev/null || true
+
+IMG_LIST=$(cd src && find . -name "*.rgba" | sed 's|^\./||' | LC_ALL=C sort)
+{
+    echo "/* AUTO-GENERATED build.sh: не редактировать */"
+    echo '#include "main/system/screen/draw/draw.h"'
+    for p in $IMG_LIST; do
+        sym=$(echo "$p" | sed 's/[^A-Za-z0-9]/_/g')
+        echo "extern const unsigned char _binary_${sym}_start[];"
+    done
+    echo "const image_t image_table[] = {"
+    for p in $IMG_LIST; do
+        sym=$(echo "$p" | sed 's/[^A-Za-z0-9]/_/g')
+        name=$(basename "$p" .rgba)
+        if [[ "$name" =~ _([0-9]+)x([0-9]+)$ ]]; then
+            w="${BASH_REMATCH[1]}"; h="${BASH_REMATCH[2]}"
+        else
+            echo "ERROR: $p: в имени нет размера (ожидается имя_ШxВ.rgba, напр. logo_64x32.rgba)" >&2
+            exit 1
+        fi
+        size=$(stat -c %s "src/$p")
+        if [ "$size" -ne $((w * h * 4)) ]; then
+            echo "ERROR: $p: размер файла $size байт, а для ${w}x${h} RGBA нужно $((w * h * 4))" >&2
+            exit 1
+        fi
+        clean="${p%_${w}x${h}.rgba}.rgba"
+        echo "    { \"$p\", \"$clean\", _binary_${sym}_start, $w, $h },"
+        out="build/${p}.o"
+        mkdir -p "$(dirname "$out")"
+        echo "RGBA $p (${w}x${h})" >&2
+        (cd src && objcopy -I binary -O elf32-i386 -B i386 \
+            --rename-section .data=.rodata,alloc,load,readonly,data,contents \
+            "$p" "../$out")
+    done
+    echo "    { 0, 0, 0, 0, 0 }   /* заглушка: пустой массив в C не разрешён */"
+    echo "};"
+    echo "const int image_table_count = $(echo "$IMG_LIST" | grep -c . || true);"
+} > "$GEN/images_table.c.tmp"
+if ! cmp -s "$GEN/images_table.c.tmp" "$GEN/images_table.c" 2>/dev/null; then
+    mv "$GEN/images_table.c.tmp" "$GEN/images_table.c"
+    rm -f "$GEN/images_table.o"
+else
+    rm -f "$GEN/images_table.c.tmp"
+fi
 
 # Ассемблер
 while IFS= read -r -d '' f; do
@@ -81,6 +121,7 @@ while IFS= read -r -d '' f; do
             -nostdlib \
             -m32 \
             -fno-builtin \
+            -mno-sse -mno-mmx \
             -fno-sanitize=undefined \
             -Isrc \
             -Isrc/main \
@@ -108,6 +149,8 @@ while IFS= read -r -d '' f; do
             -fno-rtti \
             -fno-unwind-tables \
             -fno-asynchronous-unwind-tables \
+            -fno-threadsafe-statics \
+            -mno-sse -mno-mmx \
             -fno-sanitize=undefined \
             -Isrc \
             -Isrc/main \
@@ -115,6 +158,22 @@ while IFS= read -r -d '' f; do
     fi
 done < <(find src -name "*.cpp" -print0)
 
+
+# Таблица картинок (build/gen/images_table.c)
+if [ ! -f "$GEN/images_table.o" ]; then
+    echo "CC  $GEN/images_table.c"
+    ./zig/zig cc \
+        -target x86-freestanding \
+        -ffreestanding \
+        -nostdlib \
+        -m32 \
+        -fno-builtin \
+        -mno-sse -mno-mmx \
+        -fno-sanitize=undefined \
+        -Isrc \
+        -Isrc/main \
+        -c "$GEN/images_table.c" -o "$GEN/images_table.o"
+fi
 
 # Линковка
 echo "LD  build/$OS_NAME.bin"

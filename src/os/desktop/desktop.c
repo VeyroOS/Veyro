@@ -7,7 +7,7 @@
 static bool RUN = false;
 
 int GET_RUN_DESKTOP(void) {
-    return RUN;
+    return !RUN;
 }
 
 void INT_DESKTOP(void) {

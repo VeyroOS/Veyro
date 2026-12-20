@@ -10,9 +10,13 @@ typedef struct block {
     int size;            /* размер данных (без заголовка) */
     int free;            /* 1 = свободен */
     struct block* next;  /* следующий блок */
+    int magic;           /* защита от двойного free / чужого указателя;
+                            заодно дополняет заголовок до 16 байт, чтобы
+                            данные были выровнены по 8 (иначе 12 байт) */
 } block;
+#define BLOCK_MAGIC 0xB10C4B10
 
-static char pool[POOL_SIZE];
+static char pool[POOL_SIZE] __attribute__((aligned(16)));
 static block* head = 0;
 
 /* Выравнивание */
@@ -27,6 +31,7 @@ static void mem_init(void) {
     head->size = POOL_SIZE - sizeof(block);
     head->free = 1;
     head->next = 0;
+    head->magic = BLOCK_MAGIC;
 }
 
 /* Слияние свободных блоков */
@@ -52,11 +57,12 @@ void* mem_alloc(int size) {
     while (b) {
         if (b->free && b->size >= size) {
             /* Разбиение, если остаток достаточно большой */
-            if (b->size >= size + sizeof(block) + MIN_SPLIT) {
+            if (b->size >= size + (int)sizeof(block) + MIN_SPLIT) {
                 block* rest = (block*)((char*)(b + 1) + size);
                 rest->size = b->size - size - sizeof(block);
                 rest->free = 1;
                 rest->next = b->next;
+                rest->magic = BLOCK_MAGIC;
                 b->next = rest;
                 b->size = size;
             }
@@ -71,6 +77,7 @@ void* mem_alloc(int size) {
 void mem_free(void* ptr) {
     if (!ptr) return;
     block* b = (block*)ptr - 1;
+    if (b->magic != BLOCK_MAGIC || b->free) return;  /* чужой указатель / double free */
     b->free = 1;
     merge_free();
 }
@@ -81,12 +88,13 @@ void* mem_realloc(void* ptr, int new_size) {
 
     new_size = align_up(new_size);
     block* b = (block*)ptr - 1;
+    if (b->magic != BLOCK_MAGIC) return 0;
 
     if (b->size >= new_size) return ptr;  /* уже хватает */
 
     /* Пробуем расширить за счёт следующего свободного */
     if (b->next && b->next->free &&
-        b->size + sizeof(block) + b->next->size >= new_size) {
+        b->size + (int)sizeof(block) + b->next->size >= new_size) {
         b->size += sizeof(block) + b->next->size;
         b->next = b->next->next;
         return ptr;
@@ -105,6 +113,8 @@ void* mem_realloc(void* ptr, int new_size) {
 }
 
 void* mem_calloc(int count, int size) {
+    if (count <= 0 || size <= 0) return 0;
+    if (count > POOL_SIZE / size) return 0;   /* переполнение count*size */
     int total = count * size;
     void* p = mem_alloc(total);
     if (!p) return 0;

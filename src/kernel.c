@@ -33,6 +33,7 @@ static void call_global_ctors(void) {
  * @note Не возвращает управление — завершается бесконечным циклом hlt.
  */
 void kernel_main(uint32_t muliboot_addr) {
+    call_global_ctors();   /* конструкторы глобальных C++-объектов */
     INT_KERNEL(muliboot_addr);
     // login();          // раскомментируйте, если нужен вход
     INT_TERMINAL();

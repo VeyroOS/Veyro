@@ -55,7 +55,7 @@ void INT_KERNEL(uint32_t muliboot_addr) {
             print("ERR\n");
             print("- graphics: ");
             print(video_gfx_available() ? OK : NA);
-            print("- desktop: ");
+            print("- desktop:  ");
             print(GET_RUN_DESKTOP() ? OK : NA);
         }
         desktop_update();

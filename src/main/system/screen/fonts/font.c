@@ -10,7 +10,7 @@ static const font_desc_t* cur = 0;
 
 void font_init(void) {
     /* Выбираем первый зарегистрированный шрифт (EN, если есть) */
-    cur = (__fonts_start < __fonts_end) ? &__fonts_start[0] : 0;
+    cur = (__fonts_end - __fonts_start > 0) ? &__fonts_start[0] : 0;
 
     /* При желании — выбрать EN по умолчанию */
     for (const font_desc_t* f = __fonts_start; f < __fonts_end; f++) {
