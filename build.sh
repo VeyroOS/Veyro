@@ -13,10 +13,26 @@ DEBAG=1
 
 # [BUILD]
 CONFIG_UPDATE=0      # 0 = не трогать, 1 = обновить и сбросить в 0, 2 = обновить и оставить
-FULL_REBUILD=0       # 0 = инкрементально, 1 = с нуля и сбросить в 0, 2 = с нуля и оставить
+FULL_REBUILD=0
 
 # [CODE]
 cd "$(dirname "$0")"
+
+
+if [ ! -f build/DONE.txt ]; then
+    echo -e "CHECK DEPS"
+    MISSING=""
+    [ -x "./zig/zig" ] || command -v zig >/dev/null 2>&1 || MISSING="$MISSING zig"
+    command -v python3 >/dev/null 2>&1 || MISSING="$MISSING python3"
+    command -v qemu-system-i386 >/dev/null 2>&1 || MISSING="$MISSING qemu"
+    command -v grub-mkrescue >/dev/null 2>&1 || MISSING="$MISSING grub"
+    if [ -n "$MISSING" ]; then
+        echo "MISSING:$MISSING"
+        exit 1
+    fi
+    echo "DONE" > build/DONE.txt
+fi
+
 
 # ---- Полная пересборка ----
 if [ "$FULL_REBUILD" -ne 0 ]; then
