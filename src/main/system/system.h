@@ -6,7 +6,7 @@
 #define OS_SYSTEM_H
 #define sizebuf(x) sizeof(x)
 #include "terminal/terminal.h"
-#include "../lang/lang.h"
+#include "../lang/c/lang.h"
 
 
 #endif //OS_SYSTEM_H

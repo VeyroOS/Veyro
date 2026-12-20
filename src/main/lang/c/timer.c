@@ -4,7 +4,7 @@
 
 #include "timer.h"
 #include "lang.h"
-#include "../system/driver/timer/timer.h"
+#include "../../system/driver/timer/timer.h"
 #include <stdint.h>
 
 #define MAX_TIMERS 16

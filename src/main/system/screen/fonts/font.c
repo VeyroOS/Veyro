@@ -1,5 +1,5 @@
 #include "font.h"
-#include "../../../lang/lang.h"
+#include "../../../lang/c/lang.h"
 #include "../../terminal/terminal.h"
 
 /* Секция .fonts — автоматический подхват шрифтов линкером */

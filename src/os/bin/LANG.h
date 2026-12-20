@@ -3,5 +3,5 @@
 //
 #ifndef OS_LINK_LANG_H
 #define OS_LINK_LANG_H
-#include "../../main/lang/lang.h"
+#include "../../main/lang/c/lang.h"
 #endif //OS_LINK_LANG_H

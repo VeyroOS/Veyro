@@ -4,5 +4,5 @@
 
 #ifndef OS_LINK_U64_H
 #define OS_LINK_U64_H
-#include "../../lang/u64.h"
+#include "../../lang/c/u64.h"
 #endif //OS_LINK_U64_H

@@ -3,7 +3,7 @@
 //
 #include <stdint.h>
 #include "../main/system/terminal/terminal.h"
-#include "../main/lang/lang.h"
+#include "../main/lang/c/lang.h"
 #include "../main/system/screen/screen.h"
 #include "../main/system/driver/mouse/mouse.h"
 #include "../main/system/driver/keyboard/keyboard.h"

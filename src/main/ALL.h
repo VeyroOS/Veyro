@@ -5,8 +5,8 @@
 #ifndef OS_ALL_H
 #define OS_ALL_H
 #include <stdint.h>
-#include "lang/lang.h"
-#include "lang/private.h"
+#include "lang/c/lang.h"
+#include "lang/c/private.h"
 #include "system/system.h"
 #include "system/private.h"
 #include "system/driver/driver.h"

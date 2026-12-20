@@ -1,8 +1,8 @@
 #include "lang.h"
-#include "../system/driver/rtc/rtc.h"
-#include "../system/driver/timer/timer.h"
-#include "../system/driver/thread/thread.h"
-#include "../system/driver/ps2/ps2.h"
+#include "../../system/driver/rtc/rtc.h"
+#include "../../system/driver/timer/timer.h"
+#include "../../system/driver/thread/thread.h"
+#include "../../system/driver/ps2/ps2.h"
 
 void time_get(time_info_t* t) {
     rtc_time_t r;

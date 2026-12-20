@@ -147,5 +147,5 @@ void time_get(time_info_t* t);
  */
 void time_sleep(unsigned int ms);
 
-#include "../system/driver/memory/memory.h"
+#include "../../system/driver/memory/memory.h"
 #endif // OS_LANG_H

@@ -88,6 +88,34 @@ while IFS= read -r -d '' f; do
     fi
 done < <(find src -name "*.c" -print0)
 
+
+# C++
+while IFS= read -r -d '' f; do
+    rel="${f#src/}"
+    out="build/${rel%.cpp}.o"
+
+    mkdir -p "$(dirname "$out")"
+
+    if [ ! -f "$out" ] || [ "$f" -nt "$out" ]; then
+        echo "CXX $f -> $out"
+
+        ./zig/zig c++ \
+            -target x86-freestanding \
+            -ffreestanding \
+            -nostdlib \
+            -m32 \
+            -fno-exceptions \
+            -fno-rtti \
+            -fno-unwind-tables \
+            -fno-asynchronous-unwind-tables \
+            -fno-sanitize=undefined \
+            -Isrc \
+            -Isrc/main \
+            -c "$f" -o "$out"
+    fi
+done < <(find src -name "*.cpp" -print0)
+
+
 # Линковка
 echo "LD  build/$OS_NAME.bin"
 
