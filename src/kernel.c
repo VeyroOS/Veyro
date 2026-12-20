@@ -15,6 +15,16 @@ int GET_RUN(void) {
 }
 
 
+
+extern void (*__init_array_start[])(void);
+extern void (*__init_array_end[])(void);
+
+static void call_global_ctors(void) {
+    for (void (**f)(void) = __init_array_start; f < __init_array_end; f++)
+        (*f)();
+}
+
+
 /**
  * @brief Точка входа ядра.
  *

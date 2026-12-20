@@ -11,7 +11,7 @@
 #include "keyboard/keyboard.h"
 #include "mouse/mouse.h"
 #include "memory/memory.h"
-#include "runtime/runtime.h"
+#include "runtime/c/runtime.h"
 #include "timer/timer.h"
 #include "rtc/rtc.h"
 #include "thread/thread.h"
