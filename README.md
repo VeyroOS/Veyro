@@ -38,5 +38,6 @@ gfx-test, thread-test, bash-test, poweroff.
 **├─ [src/](MD/structure/structure.md)** *- исходный код*
 **├─ MD** *- главный справочный центр*  
 **├─ zig/** *- компилятор C/C++*
+**├─ [tool/](MD/tool.md)** *- утилиты*
 **├─ CMakeLists.txt** *- настройки редактора*
 **└─ build.sh** *- скрипт сборки*

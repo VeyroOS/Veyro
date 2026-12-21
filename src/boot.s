@@ -3,9 +3,7 @@
 .align 4
 
 .set MB_MAGIC, 0x1BADB002
-.set MB_FLAGS, 0x00000000      /* видеорежим у GRUB НЕ просим: грузимся в
-                                  обычном тексте, графику включает ядро
-                                  само (см. main/system/screen/bga.c) */
+.set MB_FLAGS, 0x00000000
 
 .long MB_MAGIC
 .long MB_FLAGS
