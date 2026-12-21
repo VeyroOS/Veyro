@@ -1,0 +1,75 @@
+name: Build and Release Veyro
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      debug:
+        description: 'Сборка с DEBAG=1 (debug)'
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xorriso grub-pc-bin grub-common mtools zip python3 qemu-system-x86
+
+      - name: Setup Zig
+        uses: mlugg/setup-zig@v2
+        with:
+          version: 0.13.0
+
+      - name: Set DEBAG flag in build.sh
+        run: |
+          if [ "${{ github.event.inputs.debug }}" = "true" ] || [[ "${{ github.ref_name }}" == *"-debug"* ]]; then
+            echo "MODE=debug" >> $GITHUB_ENV
+            sed -i 's/^DEBAG=.*/DEBAG=1/' build.sh
+          else
+            echo "MODE=release" >> $GITHUB_ENV
+            sed -i 's/^DEBAG=.*/DEBAG=0/' build.sh
+          fi
+          grep -A 1 '# \[DEV\]' build.sh
+
+      - name: Build Veyro ISO
+        run: |
+          mkdir -p build
+          chmod +x build.sh
+          ./build.sh
+
+      - name: Pack ISO to ZIP
+        run: |
+          if [ "$MODE" = "debug" ]; then
+            ZIP_NAME="Veyro-${{ github.ref_name }}-debug.zip"
+          else
+            ZIP_NAME="Veyro-${{ github.ref_name }}.zip"
+          fi
+          echo "ZIP_NAME=$ZIP_NAME" >> $GITHUB_ENV
+          zip -j "$ZIP_NAME" build/Veyro.iso
+
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ${{ env.ZIP_NAME }}
+          prerelease: ${{ contains(github.ref_name, 'debug') }}
+
+      - name: Upload ZIP artifact
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.ZIP_NAME }}
+          path: ${{ env.ZIP_NAME }}
+          
