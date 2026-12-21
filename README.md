@@ -1,5 +1,5 @@
 # Veyro OS
-
+---
 Veyro — минимальная 32-битная операционная система с собственным ядром,
 терминалом, графикой, драйверами, потоками и поддержкой C++ без рантайма.
 
@@ -20,19 +20,23 @@ qemu-system-i386 -cdrom build/Veyro.iso -display gtk -vga std -m 128M
 
 -vga std нужен для графического режима (Bochs VBE).
 
-Управление
-
+## Управление
+---
 F1 — текстовый режим, F2 — графический, F12 — переключение.
 В терминале доступны help, echo, clear, mode, time, sleep,
 gfx-test, thread-test, bash-test, poweroff.
 
-Структура
+## Журнал разработки
+---
 
-src/boot.s — загрузка, src/kernel.c — точка входа,
-src/main/lang/ — строки, числа, время, u64, C++ cout,
-src/main/system/ — драйверы, экран, терминал,
-src/os/ — bash, терминал, desktop.
+**[Devlog](MD/devlog/devlog.md)**
 
-Журнал разработки
+## structure
+---
 
-[Devlog](MD/devlog.md)
+**.**  
+**├─ [src/](MD/structure/structure.md)** *- исходный код*
+**├─ MD** *- главный справочный центр*  
+**├─ zig/** *- компилятор C/C++*
+**├─ CMakeLists.txt** *- настройки редактора*
+**└─ build.sh** *- скрипт сборки*
