@@ -5,7 +5,7 @@
 │ ├─ 
 
 **str/**  
-**├─ [boot.s](boot.s.md)** *- boot 
+**├─ [boot.s](boot.s.md)** *- boot *
 
 
 
