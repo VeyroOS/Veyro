@@ -2,9 +2,25 @@
 // Created by yt6441 on 14.12.2026.
 //
 #include "../ALL.h"
+#include "INT.h"
+
+#include "../../os/desktop/render/render.hpp"
 
 #define OK   "\x1B[37m[\x1B[32m OK \x1B[37m]\n"
 #define NA   "\x1B[37m[\x1B[33m N/A \x1B[37m]\n"
+#define DYN  "\x1B[37m[\x1B[36m DYN \x1B[37m]\n"
+desktop desktop;
+#if (!DEFAULT_VIDEO_MODE)
+    extern "C" void DESKTOP_INT_DYN(void) {
+        if (video_gfx_available()) {
+            print("\rdesktop:  ");
+            video_set_mode(1);
+            desktop.INT();
+            print(desktop.GET_RUN() ? DYN : NA);
+        }
+    }
+#endif
+
 
 void INT_KERNEL(uint32_t muliboot_addr) {
     INT_SCREEN(muliboot_addr);     /* до любого вывода: снимает шрифт, ищет BGA */
@@ -32,9 +48,13 @@ void INT_KERNEL(uint32_t muliboot_addr) {
     INT_THREAD();
     print(OK);
 
-    print("desktop: ");
-    INT_DESKTOP();
-    print(GET_RUN_DESKTOP() ? OK : NA);
+    #if (DEFAULT_VIDEO_MODE)
+        print("desktop:  ");
+        video_set_mode(1);
+        desktop.INT();
+        print(desktop.GET_RUN() ? OK : NA);
+    #endif
+
 
 
 
@@ -56,8 +76,10 @@ void INT_KERNEL(uint32_t muliboot_addr) {
             print("- graphics: ");
             print(video_gfx_available() ? OK : NA);
             print("- desktop:  ");
-            print(GET_RUN_DESKTOP() ? OK : NA);
+            print(desktop.GET_RUN() ? OK : NA);
         }
-        desktop_update();
+        #if (DEFAULT_VIDEO_MODE)
+            update();
+        #endif
     }
 }

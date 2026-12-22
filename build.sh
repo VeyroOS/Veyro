@@ -12,11 +12,12 @@ DEFAULT_VIDEO_MODE=1
 DEBAG=1
 
 # [BUILD]
-CONFIG_UPDATE=0      # 0 = не трогать, 1 = обновить и сбросить в 0, 2 = обновить и оставить
+CONFIG_UPDATE=0
 FULL_REBUILD=0
 
 # [CODE]
 cd "$(dirname "$0")"
+mkdir -p build
 
 
 if [ ! -f build/DONE.txt ]; then
@@ -43,8 +44,6 @@ if [ "$FULL_REBUILD" -ne 0 ]; then
         sed -i -E "s|^FULL_REBUILD=.*|FULL_REBUILD=0|" "$0"
     fi
 fi
-
-mkdir -p build
 
 # ---- Обновление CONFIGURATION.h ----
 if [ "$CONFIG_UPDATE" -ne 0 ] || [ "$FULL_REBUILD" -ne 0 ]; then
@@ -220,17 +219,27 @@ PY
 # GRUB
 mkdir -p iso/boot/grub
 
+[ -f iso/boot/grub/white_logo.png ] || cp src/asset/logo/white_logo.png iso/boot/grub/white_logo.png
 cat > iso/boot/grub/grub.cfg << EOF
 set default=0
-set timeout=0
+set timeout=3
 
-set gfxpayload=text
+insmod all_video
+insmod gfxterm
+insmod png
+
+set gfxmode=640x480, 1024x768, auto
+set gfxpayload=keep
+
+terminal_output gfxterm
+background_image /boot/grub/white_logo.png
 
 menuentry "$OS_NAME" {
     multiboot /boot/$OS_NAME.bin
     boot
 }
 EOF
+
 
 # ISO
 cp "build/$OS_NAME.bin" "iso/boot/$OS_NAME.bin"

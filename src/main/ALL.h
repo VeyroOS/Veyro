@@ -4,7 +4,15 @@
 
 #ifndef OS_ALL_H
 #define OS_ALL_H
+
 #include <stdint.h>
+#include "../CONFIGURATION.h"
+
+// Оборачиваем все C-заголовки в extern "C" для совместимости с C++
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 #include "lang/c/lang.h"
 #include "lang/c/private.h"
 #include "system/system.h"
@@ -17,8 +25,16 @@
 #include "../kernel.h"
 #include "system/screen/private.h"
 #include "system/screen/draw/draw.h"
-#include "../os/desktop/desktop.h"
-#include "../os/desktop/private.h"
-#include "../CONFIGURATION.h"
 #include "system/screen/fonts/font.h"
+#include "../os/desktop/render/render_c.h"
+
+#ifdef __cplusplus
+}
+#endif
+
+// C++ заголовки подключаем строго ПОСЛЕ закрытия extern "C"
+#ifdef __cplusplus
+#include "../os/desktop/desktop.hpp"
+#endif
+
 #endif //OS_ALL_H
