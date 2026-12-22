@@ -1,10 +1,7 @@
-//
-// Created by yt6441 on 15.12.2026.
-//
-#include "draw.h"
-#include "../screen.h"
-#include "../private.h"
+#include "internal.h"
 
+/* Очистка всегда непрозрачная: альфа цвета не учитывается. */
 void draw_clear(rgba_t c) {
-    draw_fill_rect(0, 0, VIDEO_GFX_WIDTH, VIDEO_GFX_HEIGHT, c);
+    if (!gfx_active()) return;
+    px_fill(gfx_fb(), px_pack(c), VIDEO_GFX_WIDTH * VIDEO_GFX_HEIGHT);
 }

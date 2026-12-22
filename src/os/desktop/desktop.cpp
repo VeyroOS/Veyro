@@ -7,6 +7,7 @@
 extern "C" {
 #include  "../../main/system/screen/draw/draw.h"
 #include  "../../main/system/screen/screen.h"
+#include  "render/render_c.h"
 }
 
 int width = 0;
@@ -19,6 +20,7 @@ void desktop::INT() {
         height = draw_height();
         std::cout << width<< "x" << height << " ";
         RUN = true;
+        video_set_painter(update);   /* рабочий стол рисуется при каждом входе в графику */
     }
 }
 

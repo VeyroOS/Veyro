@@ -12,22 +12,24 @@
 #endif
 
 
+static void enter_desktop(void) {
+    int was_gfx = video_get_mode() == VIDEO_MODE_GFX;
+    if (!video_set_mode(VIDEO_MODE_GFX)) return;
+#if (!DEFAULT_VIDEO_MODE)
+    if (!GET_RUN_DESKTOP()) {   /* первый вход: запустить рабочий стол */
+        DESKTOP_INT_DYN();
+        video_redraw();
+        return;
+    }
+#endif
+    if (was_gfx) video_redraw();   /* при смене режима экран уже нарисован */
+}
+
+/* 0 — F1 (текст), 1 — F2 (графика), иначе F12 (переключить) */
 void system_key(int MODE) {
-    if (MODE == 1) {
-        video_set_mode(1);
-        #if (!DEFAULT_VIDEO_MODE)
-            if (GET_RUN_DESKTOP()) {
-                update();
-            } else {
-                    DESKTOP_INT_DYN();
-                    update();
-            }
-        #else
-            update();
-        #endif
-    } else if (MODE == 0) {
-        video_set_mode(0);
+    if (MODE == 0 || (MODE != 1 && video_get_mode() == VIDEO_MODE_GFX)) {
+        video_set_mode(VIDEO_MODE_TEXT);
     } else {
-        video_toggle();
+        enter_desktop();
     }
 }

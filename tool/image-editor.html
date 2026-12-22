@@ -64,10 +64,10 @@
 <div id="top" class="panel">
   <div class="row">
     <label>Название<input id="name" type="text" value="logo" style="width:150px" maxlength="40" spellcheck="false"></label>
-    <label>Ширина<input id="w" type="number" value="64" min="1" max="512" style="width:76px"></label>
-    <label>Высота<input id="h" type="number" value="64" min="1" max="512" style="width:76px"></label>
+    <label>Ширина<input id="w" type="number" value="64" min="1" max="1024" style="width:76px"></label>
+    <label>Высота<input id="h" type="number" value="64" min="1" max="768" style="width:76px"></label>
     <div class="btns">
-      <button data-sz="16">16</button><button data-sz="32">32</button><button data-sz="64">64</button><button data-sz="128">128</button><button data-sz="256">256</button>
+      <button data-sz="16">16</button><button data-sz="32">32</button><button data-sz="64">64</button><button data-sz="128">128</button><button data-sz="256">256</button><button id="szScreen" title="Весь экран ядра">1024×768</button>
     </div>
     <button id="newBtn">Новая (очистить)</button>
     <button id="pngBtn" class="primary" title="Картинка сразу превращается в формат ядра: размер и имя берутся из файла">Загрузить PNG</button>
@@ -166,6 +166,7 @@
     const cv=$('cv'), ctx=cv.getContext('2d');
     const off=document.createElement('canvas'), octx=off.getContext('2d');
 
+    const MAXW=1024,MAXH=768;   // разрешение графического режима ядра
     let W=64,H=64,px=new Uint8ClampedArray(W*H*4);
     let tool='brush', brush=1;
     let c1=[255,255,255,255], c2=[91,140,255,255];
@@ -303,7 +304,9 @@
       const z=+$('zoom').value;
       const avail=Math.max(120,$('stage').clientWidth-20);
       cs=z||clamp(Math.floor(Math.min(avail,640)/Math.max(W,H)),1,32);
-      cv.width=W*cs;cv.height=H*cs;cv.style.width=cv.width+'px';cv.style.height=cv.height+'px';
+      cv.width=W*cs;cv.height=H*cs;
+      const fit=z?1:Math.min(1,avail/cv.width);
+      cv.style.width=cv.width*fit+'px';cv.style.height=cv.height*fit+'px';
       const chk=Math.max(cs,8);
       cv.style.backgroundImage='conic-gradient(#2c2f35 25%,#222428 0 50%,#2c2f35 0 75%,#222428 0)';
       cv.style.backgroundSize=(chk*2)+'px '+(chk*2)+'px';
@@ -371,7 +374,7 @@
     /* ---------- имя / размер ---------- */
     $('name').addEventListener('input',()=>{updateNames();save()});
     function resizeTo(nw,nh){
-      nw=clamp(nw|0||1,1,512);nh=clamp(nh|0||1,1,512);
+      nw=clamp(nw|0||1,1,MAXW);nh=clamp(nh|0||1,1,MAXH);
       $('w').value=nw;$('h').value=nh;
       if(nw===W&&nh===H)return;
       snap();
@@ -382,6 +385,7 @@
     $('w').addEventListener('change',()=>resizeTo(+$('w').value,H));
     $('h').addEventListener('change',()=>resizeTo(W,+$('h').value));
     document.querySelectorAll('[data-sz]').forEach(b=>b.onclick=()=>resizeTo(+b.dataset.sz,+b.dataset.sz));
+    $('szScreen').onclick=()=>resizeTo(MAXW,MAXH);
     $('newBtn').onclick=()=>{snap();px=new Uint8ClampedArray(W*H*4);redraw();save();toast('Холст очищен (Ctrl+Z вернёт)')};
     window.addEventListener('resize',()=>{layout();redraw()});
 
@@ -443,19 +447,19 @@
           const m=f.name.match(/_(\d+)x(\d+)\.rgba$/i);
           let w=W,h=H;if(m){w=+m[1];h=+m[2]}
           if(buf.length!==w*h*4)throw new Error(`размер файла ${buf.length} байт, для ${w}×${h} нужно ${w*h*4}. Добавьте размер в имя: имя_ШxВ.rgba`);
-          if(w>512||h>512)throw new Error('максимум 512×512');
+          if(w>MAXW||h>MAXH)throw new Error(`максимум ${MAXW}×${MAXH}`);
           snap();W=w;H=h;px=new Uint8ClampedArray(buf);
           $('name').value=f.name.replace(/(_\d+x\d+)?\.rgba$/i,'');
         }else{
           const bmp=await createImageBitmap(f);
-          // слишком большую картинку уменьшаем с сохранением пропорций (до 512 по большей стороне)
-          const k=Math.min(1,512/Math.max(bmp.width,bmp.height));
+          // слишком большую картинку уменьшаем с сохранением пропорций (до 1024×768)
+          const k=Math.min(1,MAXW/bmp.width,MAXH/bmp.height);
           const nw=Math.max(1,Math.round(bmp.width*k)), nh=Math.max(1,Math.round(bmp.height*k));
           const c=document.createElement('canvas');c.width=nw;c.height=nh;const x=c.getContext('2d');
           x.imageSmoothingQuality='high';x.drawImage(bmp,0,0,nw,nh);
           snap();W=nw;H=nh;px=new Uint8ClampedArray(x.getImageData(0,0,W,H).data);
           $('name').value=f.name.replace(/\.[^.]+$/,'').replace(/_\d+x\d+$/,'');
-          if(k<1)note=' (уменьшено до 512 по большей стороне)';
+          if(k<1)note=' (уменьшено, чтобы влезло в 1024×768)';
         }
         $('w').value=W;$('h').value=H;updateNames();layout();redraw();save();toast(`Загружено: ${fileName()}${note}`);
       }catch(err){toast('Ошибка: '+err.message)}
@@ -466,7 +470,7 @@
     function save(){clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem('rgba-editor-v1',JSON.stringify({name:$('name').value,w:W,h:H,d:b64(new Uint8Array(px))}))}catch(e){}},700)}
     function load(){
       try{const s=JSON.parse(localStorage.getItem('rgba-editor-v1')||'null');
-        if(s&&s.w>0&&s.h>0&&s.w<=512&&s.h<=512){const bin=atob(s.d);if(bin.length===s.w*s.h*4){
+        if(s&&s.w>0&&s.h>0&&s.w<=MAXW&&s.h<=MAXH){const bin=atob(s.d);if(bin.length===s.w*s.h*4){
           W=s.w;H=s.h;px=new Uint8ClampedArray(bin.length);for(let i=0;i<bin.length;i++)px[i]=bin.charCodeAt(i);
           $('name').value=s.name||'logo';$('w').value=W;$('h').value=H;return true}}
       }catch(e){}

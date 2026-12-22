@@ -16,6 +16,9 @@
 #define BGA_YRES    2
 #define BGA_BPP     3
 #define BGA_ENABLE  4
+#define BGA_VIRT_WIDTH 6
+#define BGA_X_OFFSET   8
+#define BGA_Y_OFFSET   9
 
 #define BGA_ENABLED 0x01
 #define BGA_LFB     0x40
@@ -89,8 +92,13 @@ int bga_enable(void) {
     bga_write(BGA_YRES, VIDEO_GFX_HEIGHT);
     bga_write(BGA_BPP, 32);
     bga_write(BGA_ENABLE, BGA_ENABLED | BGA_LFB);   /* память очищается в чёрный */
+    /* строка кадра ровно VIDEO_GFX_WIDTH пикселей, вывод с начала памяти */
+    bga_write(BGA_VIRT_WIDTH, VIDEO_GFX_WIDTH);
+    bga_write(BGA_X_OFFSET, 0);
+    bga_write(BGA_Y_OFFSET, 0);
 
-    if (bga_read(BGA_XRES) != VIDEO_GFX_WIDTH || bga_read(BGA_YRES) != VIDEO_GFX_HEIGHT) {
+    if (bga_read(BGA_XRES) != VIDEO_GFX_WIDTH || bga_read(BGA_YRES) != VIDEO_GFX_HEIGHT ||
+        bga_read(BGA_BPP) != 32 || bga_read(BGA_VIRT_WIDTH) != VIDEO_GFX_WIDTH) {
         bga_write(BGA_ENABLE, 0);
         return 0;
     }

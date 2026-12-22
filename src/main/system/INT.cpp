@@ -68,7 +68,7 @@ void INT_KERNEL(uint32_t muliboot_addr) {
             clear_screen();
         #endif
         print("F1 = text mode, F2 = graphics mode, F12 = toggle\n");
-        print("graphics mode is a blank canvas (see: gfx-test). type help\n\n");
+        print("graphics mode shows the desktop (drawing test: gfx-test). type help\n\n");
         if (!video_set_mode(DEFAULT_VIDEO_MODE)) {
             video_set_mode(0);
             clear_screen();
@@ -78,8 +78,6 @@ void INT_KERNEL(uint32_t muliboot_addr) {
             print("- desktop:  ");
             print(desktop.GET_RUN() ? OK : NA);
         }
-        #if (DEFAULT_VIDEO_MODE)
-            update();
-        #endif
+        video_redraw();   /* нарисовать рабочий стол поверх чистого холста */
     }
 }
