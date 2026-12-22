@@ -8,22 +8,32 @@ extern "C" {
 #include  "../../main/system/screen/draw/draw.h"
 #include  "../../main/system/screen/screen.h"
 #include  "render/render_c.h"
+#include "../../main/system/driver/thread/thread.h"
+#include "render/render_c.h"
 }
 
 int width = 0;
 int height = 0;
+
+extern "C" void render_thread(void* arg) {
+    (void)arg;
+    for (;;) {
+        update();
+        thread_yield();
+    }
+}
 
 static bool RUN = false;
 void desktop::INT() {
     if (video_gfx_available()) {
         width = draw_width();
         height = draw_height();
-        std::cout << width<< "x" << height << " ";
+        std::cout << width << "x" << height << " ";
         RUN = true;
-        video_set_painter(update);   /* рабочий стол рисуется при каждом входе в графику */
+        video_set_painter(update);
+        thread_create(render_thread, 0);   // ← вот это
     }
 }
-
 int desktop::GET_RUN() {
     return RUN;
 }
@@ -31,3 +41,6 @@ int desktop::GET_RUN() {
 extern "C" int GET_RUN_DESKTOP() {
     return RUN;
 }
+
+
+
