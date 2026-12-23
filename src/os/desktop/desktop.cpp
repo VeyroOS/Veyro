@@ -30,7 +30,7 @@ void desktop::INT() {
         height = draw_height();
         std::cout << width << "x" << height << " ";
         RUN = true;
-        video_set_painter(update);
+        video_set_painter(repaint);
         thread_create(render_thread, 0);   // ← вот это
     }
 }

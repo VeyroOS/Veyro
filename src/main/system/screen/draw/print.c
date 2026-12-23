@@ -18,15 +18,19 @@ static uint32_t utf8_next(const char** s) {
 /* Глиф в цвете color: каналы и альфа глифа умножаются на цвет. */
 static void draw_glyph(int x, int y, const glyph_t* g, rgba_t color) {
     int i0, i1, j0, j1;
-    if (!px_clip(x, g->w, VIDEO_GFX_WIDTH, &i0, &i1)) return;
-    if (!px_clip(y, g->h, VIDEO_GFX_HEIGHT, &j0, &j1)) return;
+    if (!CLIP_X(x, g->w, &i0, &i1)) return;
+    if (!CLIP_Y(y, g->h, &j0, &j1)) return;
 
     for (int j = j0; j < j1; j++) {
         const unsigned char* s = g->rgba + (j * g->w + i0) * 4;
         volatile uint32_t* d = px_row(x + i0, y + j);
-        for (int i = i0; i < i1; i++, s += 4, d++)
-            px_blend(d, px_div255(s[0] * color.r), px_div255(s[1] * color.g),
-                        px_div255(s[2] * color.b), px_div255(s[3] * color.a));
+        for (int i = i0; i < i1; i++, s += 4, d++) {
+            if (!s[3]) continue;            /* прозрачные пиксели глифа пропускаем */
+            uint32_t rgb = (px_div255(s[0] * color.r) << 16) |
+                           (px_div255(s[1] * color.g) << 8)  |
+                            px_div255(s[2] * color.b);
+            px_blend(d, rgb, px_div255(s[3] * color.a));
+        }
     }
 }
 

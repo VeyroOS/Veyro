@@ -6,6 +6,7 @@ extern "C" {
 #endif
 
 void update(void);
+void repaint(void);
 
 #ifdef __cplusplus
 }

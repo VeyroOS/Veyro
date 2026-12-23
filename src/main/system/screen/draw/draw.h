@@ -71,4 +71,6 @@ const image_t* image_at(int index);
 /** Нарисовать картинку по пути: draw_image_file(10, 20, "logo"). */
 int draw_image_file(int x, int y, const char* path);
 
+#include "layer.h"
+
 #endif // OS_DRAW_H

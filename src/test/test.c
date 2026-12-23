@@ -34,6 +34,7 @@ void gfx_test(void) {
     rgba_t green = {60, 255, 60, 255};
     rgba_t glass = {60, 120, 255, 128};     /* полупрозрачный */
 
+    comp_pause(1);      /* рабочий стол не должен рисовать поверх теста */
     draw_clear(black);
     draw_print(16, 16, "gfx-test: move the mouse, press L/R buttons", white);
     draw_print(16, 36, "any key or F1 = back to text mode", grey);
@@ -73,6 +74,7 @@ void gfx_test(void) {
     }
 
     video_set_mode(VIDEO_MODE_TEXT);
+    comp_pause(0);
 }
 
 /* ---------- thread_test ---------- */
