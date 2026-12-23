@@ -4,3 +4,4 @@ zig/
 iso/
 .idea/
 .temp/
+.env
