@@ -1,9 +1,10 @@
-# VFS integration notes
+# VFS
 
-This directory introduces a small backend registry, descriptor table, path translation and serialized dispatch. It is deliberately independent of hosted C runtime facilities.
+The VFS currently exposes one backend: ext2. Platform code supplies persistent
+512-byte-sector callbacks through `fs_set_block_device()`, then calls
+`fs_init()` to register and mount ext2. The ext2 filesystem begins at LBA 0.
 
-`ext2/ext2.c` currently provides a bounded ext2 read-only implementation for classic block maps (direct and single/double/triple indirect), directory traversal, inode lookup and basic feature-flag rejection. `ext2/ext2_vfs.c` registers it as a VFS backend.
-
-To enable it, the block-device owner must construct a persistent `ext2_device_t`, call `ext2_vfs_register(&device)`, then `vfs_mount("ext2")`. The block callbacks operate in 512-byte sectors. Configure the client namespace to `/Src/os`; privileged code can enable `vfs_set_privileged(1)` and use `/.sys/...`.
-
-**Not yet a complete migration:** legacy `fs_*` entry points remain the original FAT32 implementation in this archive and are not yet dispatched through VFS. ext2 writes and metadata mutations are not implemented. Do not use this snapshot as a writable ext2 root filesystem.
+The ext2 backend is read-only in this revision. Symbolic links are transparently
+followed by pathname lookup, for both absolute and relative targets. The VFS
+namespace maps client paths below `/Src/os`; privileged callers may enable
+`vfs_set_privileged(1)` and access `/.sys/...`.

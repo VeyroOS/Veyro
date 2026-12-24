@@ -1,6 +1,6 @@
-#include "fs_internal.h"
-
-int fs_read_meta(const char *path,fs_meta_t *m){
-    dirent_t e;if(!m||resolve(path,&e,0,0,0,0)!=1)return -1;
-    m->size=e.size;m->is_dir=(e.attr&ATTR_DIR)?1:0;m->attributes=e.attr;return 0;
+#include "fs.h"
+#include "vfs/vfs.h"
+int fs_read_meta(const char *path,fs_meta_t *meta) {
+    vfs_node_info_t info; if (!meta || vfs_stat(path,&info)) return -1;
+    meta->size=info.size; meta->is_dir=(info.type==1); meta->attributes=info.attributes; return 0;
 }

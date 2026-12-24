@@ -8,4 +8,5 @@
 void bash_init_input(void);
 void bash_init_echo(void);
 void bash_init_clear(void);
+void bash_init_ls(void);
 #endif //OS_PRIVATE_BASH_H

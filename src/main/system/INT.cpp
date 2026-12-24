@@ -26,6 +26,10 @@ void INT_KERNEL(uint32_t multiboot_addr) {
     INT_SCREEN(multiboot_addr);     /* до любого вывода: снимает шрифт, ищет BGA */
     clear_screen();
 
+    print("file system: ");
+    fs_init();
+    print(OK);
+
     print("screen:   ");
     print(OK);
 

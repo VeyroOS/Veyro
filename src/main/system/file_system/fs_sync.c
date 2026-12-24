@@ -1,2 +1,3 @@
-#include "fs_internal.h"
-int fs_sync(void) { return mounted ? 0 : -1; }
+#include "fs.h"
+#include "vfs/vfs.h"
+int fs_sync(void) { return vfs_sync(); }

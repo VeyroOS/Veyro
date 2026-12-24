@@ -1,5 +1,5 @@
-#ifndef VEYRO_FAT32_H
-#define VEYRO_FAT32_H
+#ifndef VEYRO_FS_H
+#define VEYRO_FS_H
 
 #include "../../lang/c/lang.h"
 

@@ -1,5 +1,17 @@
-# New migration sources; append to the kernel's external build source list.
+# Filesystem backend and VFS sources
 main/system/file_system/vfs/vfs.c
 main/system/file_system/ext2/ext2.c
 main/system/file_system/ext2/ext2_vfs.c
+main/system/file_system/fs_init.c
+main/system/file_system/fs_set_block_device.c
+main/system/file_system/fs_open.c
+main/system/file_system/fs_read.c
+main/system/file_system/fs_write.c
+main/system/file_system/fs_close.c
+main/system/file_system/fs_mkdir.c
+main/system/file_system/fs_delete.c
+main/system/file_system/fs_rename.c
+main/system/file_system/fs_list.c
+main/system/file_system/fs_exists.c
+main/system/file_system/fs_read_meta.c
 main/system/file_system/fs_sync.c

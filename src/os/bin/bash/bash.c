@@ -6,6 +6,7 @@ void INT_BASH(void) {
     bash_init_clear();
     bash_init_echo();
     bash_init_input();
+    bash_init_ls();
 }
 
 

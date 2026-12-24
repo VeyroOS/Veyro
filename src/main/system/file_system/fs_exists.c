@@ -1,3 +1,3 @@
-#include "fs_internal.h"
-
-int fs_exists(const char *path){return resolve(path,0,0,0,0,0)==1?1:0;}
+#include "fs.h"
+#include "vfs/vfs.h"
+int fs_exists(const char *path) { return vfs_exists(path); }

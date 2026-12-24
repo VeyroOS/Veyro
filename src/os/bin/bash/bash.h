@@ -9,6 +9,7 @@ typedef struct {
     char* (*input)(const char* prompt, int secret);
     void  (*echo)(const char* text);
     void  (*clear)(void);
+    void  (*ls)(void);
 } bash_t;
 
 void INT_BASH(void);
