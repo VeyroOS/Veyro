@@ -34,6 +34,7 @@ int fs_rename(const char *old_path, const char *new_path);
 int fs_list(const char *dir, char *out, int max);
 int fs_exists(const char *path);
 int fs_read_meta(const char *path, fs_meta_t *meta);
+int fs_sync(void);
 
 #ifdef __cplusplus
 }

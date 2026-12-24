@@ -14,10 +14,13 @@ typedef struct block {
                             заодно дополняет заголовок до 16 байт, чтобы
                             данные были выровнены по 8 (иначе 12 байт) */
 } block;
-#define BLOCK_MAGIC 0xB10C4B10
+#define BLOCK_MAGIC ((int)0xB10C4B10u)
 
 static char pool[POOL_SIZE] __attribute__((aligned(16)));
 static block* head = 0;
+static volatile int allocator_lock = 0;
+static void mem_lock(void) { while (__sync_lock_test_and_set(&allocator_lock, 1)) { } }
+static void mem_unlock(void) { __sync_lock_release(&allocator_lock); }
 
 /* Выравнивание */
 static int align_up(int n) {
@@ -47,7 +50,7 @@ static void merge_free(void) {
     }
 }
 
-void* mem_alloc(int size) {
+void* mem_alloc_unlocked(int size) {
     if (size <= 0) return 0;
     mem_init();
 
@@ -74,7 +77,7 @@ void* mem_alloc(int size) {
     return 0;   /* нет места */
 }
 
-void mem_free(void* ptr) {
+void mem_free_unlocked(void* ptr) {
     if (!ptr) return;
     block* b = (block*)ptr - 1;
     if (b->magic != BLOCK_MAGIC || b->free) return;  /* чужой указатель / double free */
@@ -82,9 +85,9 @@ void mem_free(void* ptr) {
     merge_free();
 }
 
-void* mem_realloc(void* ptr, int new_size) {
-    if (!ptr) return mem_alloc(new_size);
-    if (new_size <= 0) { mem_free(ptr); return 0; }
+void* mem_realloc_unlocked(void* ptr, int new_size) {
+    if (!ptr) return mem_alloc_unlocked(new_size);
+    if (new_size <= 0) { mem_free_unlocked(ptr); return 0; }
 
     new_size = align_up(new_size);
     block* b = (block*)ptr - 1;
@@ -101,39 +104,39 @@ void* mem_realloc(void* ptr, int new_size) {
     }
 
     /* Иначе — новый блок + копирование + free */
-    void* new_ptr = mem_alloc(new_size);
+    void* new_ptr = mem_alloc_unlocked(new_size);
     if (!new_ptr) return 0;
 
     char* src = (char*)ptr;
     char* dst = (char*)new_ptr;
     for (int i = 0; i < b->size; i++) dst[i] = src[i];
 
-    mem_free(ptr);
+    mem_free_unlocked(ptr);
     return new_ptr;
 }
 
-void* mem_calloc(int count, int size) {
+void* mem_calloc_unlocked(int count, int size) {
     if (count <= 0 || size <= 0) return 0;
     if (count > POOL_SIZE / size) return 0;   /* переполнение count*size */
     int total = count * size;
-    void* p = mem_alloc(total);
+    void* p = mem_alloc_unlocked(total);
     if (!p) return 0;
     char* c = (char*)p;
     for (int i = 0; i < total; i++) c[i] = 0;
     return p;
 }
 
-char* mem_strdup(const char* s) {
+char* mem_strdup_unlocked(const char* s) {
     if (!s) return 0;
     int len = 0;
     while (s[len]) len++;
-    char* p = mem_alloc(len + 1);
+    char* p = mem_alloc_unlocked(len + 1);
     if (!p) return 0;
     for (int i = 0; i <= len; i++) p[i] = s[i];
     return p;
 }
 
-int mem_used(void) {
+int mem_used_unlocked(void) {
     mem_init();
     int total = 0;
     block* b = head;
@@ -152,3 +155,10 @@ void mem_zero(void* buffer, int size) {
     volatile char* p = (volatile char*)buffer;
     for (int i = 0; i < size; i++) p[i] = 0;
 }
+/* Public allocator entry points serialize the pool's linked-list mutations. */
+void* mem_alloc(int n){void*p;mem_lock();p=mem_alloc_unlocked(n);mem_unlock();return p;}
+void mem_free(void*p){mem_lock();mem_free_unlocked(p);mem_unlock();}
+void* mem_realloc(void*p,int n){void*r;mem_lock();r=mem_realloc_unlocked(p,n);mem_unlock();return r;}
+void* mem_calloc(int c,int n){void*r;mem_lock();r=mem_calloc_unlocked(c,n);mem_unlock();return r;}
+char* mem_strdup(const char*s){char*r;mem_lock();r=mem_strdup_unlocked(s);mem_unlock();return r;}
+int mem_used(void){int r;mem_lock();r=mem_used_unlocked();mem_unlock();return r;}
