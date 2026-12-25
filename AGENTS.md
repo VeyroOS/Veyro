@@ -42,7 +42,7 @@ The `build.sh` script handles everything:
 | Threading | `src/main/system/driver/thread/` | Context switch in `switch.s` |
 | Graphics | `src/main/system/screen/` | VGA text + Bochs VBE (BGA); `draw/`, `bga.c`, `vga.c` |
 | Filesystem | `src/main/system/file_system/` | Simple FS with block device abstraction |
-| Terminal | `src/os/terminal/`, `src/os/bin/bash/` | Commands: `help`, `echo`, `clear`, `mode`, `time`, `sleep`, `gfx-test`, `thread-test`, `bash-test`, `poweroff` |
+| Terminal | `src/os/bin/terminal`, `src/os/bin/bash/` | Commands: `help`, `echo`, `clear`, `mode`, `time`, `sleep`, `gfx-test`, `thread-test`, `bash-test`, `poweroff` |
 | Desktop/GUI | `src/os/desktop/` | C++ render, taskbar |
 | Fonts | `src/main/system/screen/fonts/font/<name>/<size>.c` | Generated via `tool/font.html` |
 | Images | `src/asset/` | RGBA raw format; edit via `tool/image-editor.html` |

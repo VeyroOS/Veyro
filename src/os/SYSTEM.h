@@ -5,5 +5,5 @@
 #ifndef OS_LINK_SYSTEM_H
 #define OS_LINK_SYSTEM_H
 #include "../main/system/system.h"
-#include "terminal/input.h"
+#include "bin//terminal/input.h"
 #endif //OS_LINK_SYSTEM_H

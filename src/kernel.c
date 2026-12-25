@@ -1,5 +1,5 @@
 #include "main/system/system.h"
-#include "os/terminal/commands.h"
+#include "os/bin/terminal/commands.h"
 #include "main/system/INT.h"
 #include <stdint.h>
 

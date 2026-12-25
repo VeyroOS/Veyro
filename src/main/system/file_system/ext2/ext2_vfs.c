@@ -13,4 +13,4 @@ static int be_stat(void*c,const char*p,vfs_node_info_t*i){unsigned char t;(void)
 static int be_list(void*c,const char*p,char*out,int n){(void)c;return ext2_list_path(bound_device,p,out,n);}
 static int be_sync(void*c){return ext2_sync((ext2_device_t*)c);}
 static const vfs_backend_t ext2_ops={"ext2",be_mount,be_open,be_read,be_write,be_close,0,0,0,be_list,be_stat,be_sync};
-int ext2_vfs_register(ext2_device_t*dev){if(!dev||!dev->read)return -1;bound_device=dev;if(vfs_register(&ext2_ops,dev))return -1;if(vfs_set_namespace("/Src/os","/"))return -1;return 0;}
+int ext2_vfs_register(ext2_device_t*dev){if(!dev||!dev->read)return -1;bound_device=dev;if(vfs_register(&ext2_ops,dev))return -1;if(vfs_set_namespace("/","/"))return -1;return 0;}

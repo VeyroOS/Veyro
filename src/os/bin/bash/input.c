@@ -4,7 +4,7 @@
 #include "bash.h"
 #include "../../../main/system/system.h"
 #include "../../../main/system/driver/memory/memory.h"
-#include "../../terminal/input.h"
+#include "../terminal/input.h"
 
 char* bash_input(const char* prompt, int secret) {
     char* buf = mem_alloc(64);

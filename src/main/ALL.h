@@ -19,7 +19,7 @@ extern "C" {
 #include "system/private.h"
 #include "system/driver/driver.h"
 #include "system/terminal/terminal.h"
-#include "../os/terminal/input.h"
+#include "../os/bin/terminal/input.h"
 #include "../os/bin/bash/bash.h"
 #include "system/screen/screen.h"
 #include "../kernel.h"

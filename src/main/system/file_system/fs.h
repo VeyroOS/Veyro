@@ -23,6 +23,9 @@ typedef struct {
 } fs_meta_t;
 
 int fs_set_block_device(fs_block_read_fn read_fn, fs_block_write_fn write_fn, void *ctx);
+/* Same callbacks, with LBA 0 relative to the whole disk and part_lba selecting the ext2 partition. */
+int fs_set_block_device_at(fs_block_read_fn read_fn, fs_block_write_fn write_fn, void *ctx, unsigned int part_lba);
+int fs_backend_init(void);
 int fs_init(void);
 int fs_open(const char *path, int flags);
 int fs_read(int fd, void *buf, int size);

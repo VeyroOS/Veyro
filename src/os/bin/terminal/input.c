@@ -2,8 +2,8 @@
 // Ввод строки в терминале (бывший main/system/terminal/input.c).
 //
 #include "input.h"
-#include "../../main/system/terminal/terminal.h"
-#include "../../main/system/driver/keyboard/keyboard.h"
+#include "../../../main/system/terminal/terminal.h"
+#include "../../../main/system/driver/keyboard/keyboard.h"
 
 void input(char* buffer, int max_len, int secret) {
     int i = 0;
