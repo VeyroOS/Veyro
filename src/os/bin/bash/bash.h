@@ -13,6 +13,8 @@ typedef struct {
     int   (*cat)(const char* path);
     int   (*cd)(const char* path);
     void  (*pwd)(void);
+    int   (*ln)(const char *target, const char *linkpath);
+
 } bash_t;
 
 /** Заполняет таблицу bash. 0 — все функции на месте, -1 — нет. */

@@ -124,3 +124,65 @@ int vfs_getcwd(char*out,int max){char tmp[VFS_PATH_MAX+4];unsigned int i,j=0;if(
  tmp[j]=0;unlock_vfs();return scopy(out,tmp,(unsigned int)max);}
 /* Куда указывает .link (сама ссылка не раскрывается). */
 int vfs_readlink(const char*p,char*out,int max){char path[VFS_PATH_MAX],target[VFS_PATH_MAX];int r=-1;if(!out||max<=0)return -1;lock_vfs();if(!resolve_path(p,path,0)&&is_link_name(path)&&node_type(path)==0&&!read_link(path,target))r=scopy(out,target,(unsigned int)max);unlock_vfs();return r;}
+/*
+ * Создаёт ссылку "<linkpath>.link" с первой строкой <target>.
+ * linkpath резолвится с follow_last=0, чтобы ссылка создавалась
+ * в каталоге, где находится пользователь, а не по цели существующей
+ * ссылки с таким именем. Существующая ссылка/файл с таким именем
+ * не перезаписывается.
+ */
+int vfs_symlink(const char *target, const char *linkpath) {
+ char dir[VFS_PATH_MAX], base[VFS_PATH_MAX], path[VFS_PATH_MAX];
+ const vfs_backend_t *o;
+ void *c;
+ int fd, n, r = -1;
+ unsigned int i, len;
+
+ if (!target || !linkpath || !target[0] || !linkpath[0]) return -1;
+ if (active < 0) return -1;
+ len = slen(target);
+ if (len + 1 >= VFS_PATH_MAX) return -1;   /* плюс '\n' */
+
+ lock_vfs();
+
+ /* Раскрываем путь к ссылке, но не трогаем последний компонент. */
+ if (resolve_path(linkpath, path, 0)) goto done;
+
+ /* Отрезаем имя: dir = каталог, base = имя ссылки. */
+ scopy(dir, path, sizeof(dir));
+ parent(dir);
+ i = slen(dir);
+ scopy(base, path + (i && dir[i-1] != '/' ? i + 1 : i), sizeof(base));
+ if (!base[0]) goto done;
+
+ /* Не даём перезаписать существующий файл/каталог/ссылку. */
+ if (node_type(path) >= 0) goto done;
+ {
+  char with_ext[VFS_PATH_MAX];
+  unsigned int bl = slen(base);
+  if (bl + 5 >= sizeof(with_ext)) goto done;
+  scopy(with_ext, base, sizeof(with_ext));
+  scopy(with_ext + bl, ".link", sizeof(with_ext) - bl);
+  join(path, dir, with_ext);
+ }
+ if (node_type(path) >= 0) goto done;   /* такая ссылка уже есть */
+
+ o = backends[active].ops;
+ c = backends[active].ctx;
+ if (!o->open || !o->write) goto done;
+
+ fd = vfs_open(path, FS_O_READ | FS_O_CREATE | FS_O_TRUNC);
+ if (fd < 0) goto done;
+
+ /* Пишем цель одной строкой. */
+ n = vfs_write(fd, target, (int)len);
+ if (n == (int)len) {
+  char nl = '\n';
+  if (vfs_write(fd, &nl, 1) == 1) r = 0;
+ }
+ vfs_close(fd);
+
+ done:
+     unlock_vfs();
+ return r;
+}

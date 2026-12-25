@@ -9,9 +9,11 @@ int INT_BASH(void) {
     bash_init_ls();
     bash_init_cat();
     bash_init_cd();
+    bash_init_ln();
     return (bash.input && bash.echo && bash.clear && bash.ls &&
-            bash.cat && bash.cd && bash.pwd) ? 0 : -1;
+            bash.cat && bash.cd && bash.pwd && bash.ln) ? 0 : -1;
 }
+
 
 
 void bash_bash(char file) {

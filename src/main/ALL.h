@@ -28,7 +28,6 @@ extern "C" {
 #include "system/screen/fonts/font.h"
 #include "../os/desktop/render/render_c.h"
 #include "system/file_system/fs.h"
-
 #ifdef __cplusplus
 }
 #endif

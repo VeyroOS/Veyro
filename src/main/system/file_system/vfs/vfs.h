@@ -38,4 +38,6 @@ int vfs_sync(void);
 int vfs_chdir(const char *path);
 int vfs_getcwd(char *out,int max);
 int vfs_readlink(const char *path,char *out,int max);
+int vfs_symlink(const char *target, const char *linkpath);
+
 #endif

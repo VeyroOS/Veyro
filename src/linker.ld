@@ -46,10 +46,17 @@ SECTIONS
         *(.bss*)
     }
 
+    .auto_cmd : {
+        __auto_cmd_start = .;
+        KEEP(*(.auto_cmd))
+        __auto_cmd_end = .;
+    }
+
     /DISCARD/ :
     {
         *(.eh_frame*)
         *(.comment)
         *(.note*)
     }
+
 }
