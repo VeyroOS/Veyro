@@ -66,6 +66,10 @@ static int h_cat(int argc,char **argv) {
     for(i=0;i<argc;i++) if(bash.cat(argv[i])) r=-1;
     return r;
 }
+static int h_ln(int argc,char **argv) {
+    if(argc!=2) { print("usage: ln <target> <link>\n"); return -1; }
+    return bash.ln(argv[0],argv[1]);
+}
 static int h_mkdir(int argc,char **argv) {
     int i, r=0;
     if(!argc) { print("usage: mkdir <directory>...\n"); return -1; }
@@ -100,6 +104,7 @@ static int h_help(int argc,char **argv) {
 static const term_function_t functions[] = {
     {"bash.echo",h_echo}, {"bash.clear",h_clear}, {"bash.ls",h_ls},
     {"bash.cd",h_cd}, {"bash.pwd",h_pwd}, {"bash.cat",h_cat},
+    {"bash.ln",h_ln},
     {"bash.mkdir",h_mkdir},
     {"terminal.mode",h_mode}, {"terminal.time",h_time}, {"terminal.sleep",h_sleep},
     {"terminal.gfx_test",h_gfx_test}, {"terminal.thread_test",h_thread_test},
@@ -164,7 +169,7 @@ int terminal_init(void) {
     load_command_file();
     terminal_initialized=1;
     if(!bash.echo || !bash.clear || !bash.ls || !bash.cat || !bash.cd ||
-       !bash.pwd || !bash.input || !bash.mkdir) {
+       !bash.pwd || !bash.input || !bash.ln || !bash.mkdir) {
         bash_ready=0;
         print("\n  bash is not initialized");
         config_status=TERM_ERR;
