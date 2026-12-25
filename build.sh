@@ -25,6 +25,7 @@ if [ ! -f build/DONE.txt ]; then
     MISSING=""
     [ -x "./zig/zig" ] || command -v zig >/dev/null 2>&1 || MISSING="$MISSING zig"
     command -v python3 >/dev/null 2>&1 || MISSING="$MISSING python3"
+    command -v nm >/dev/null 2>&1 || command -v llvm-nm >/dev/null 2>&1 || MISSING="$MISSING nm"
     command -v qemu-system-i386 >/dev/null 2>&1 || MISSING="$MISSING qemu"
     command -v grub-mkrescue >/dev/null 2>&1 || MISSING="$MISSING grub"
     if [ -n "$MISSING" ]; then
@@ -34,6 +35,8 @@ if [ ! -f build/DONE.txt ]; then
     echo "DONE" > build/DONE.txt
 fi
 
+NM=$(command -v nm || command -v llvm-nm || true)
+[ -n "$NM" ] || { echo "MISSING: nm"; exit 1; }
 
 # ---- Полная пересборка ----
 if [ "$FULL_REBUILD" -ne 0 ]; then
@@ -188,6 +191,23 @@ if [ ! -f "$GEN/images_table.o" ]; then
         -Isrc \
         -Isrc/main \
         -c "$GEN/images_table.c" -o "$GEN/images_table.o"
+fi
+
+# Автоматическая таблица команд bash_cmd_<name> -> bash.<name>.
+python3 tool/gen_terminal_commands.py "$GEN/terminal_commands.c" "$NM" build
+if [ ! -f "$GEN/terminal_commands.o" ] || [ "$GEN/terminal_commands.c" -nt "$GEN/terminal_commands.o" ]; then
+    echo "CC  $GEN/terminal_commands.c"
+    ./zig/zig cc \
+        -target x86-freestanding \
+        -ffreestanding \
+        -nostdlib \
+        -m32 \
+        -fno-builtin \
+        -mno-sse -mno-mmx \
+        -fno-sanitize=undefined \
+        -Isrc \
+        -Isrc/main \
+        -c "$GEN/terminal_commands.c" -o "$GEN/terminal_commands.o"
 fi
 
 # Линковка

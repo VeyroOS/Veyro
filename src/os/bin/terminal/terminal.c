@@ -13,9 +13,8 @@
 #define TERM_MAX_ARGS 16
 #define TERM_CONFIG_PATH "/bin/terminal/command.txt"
 
-typedef int (*term_handler_t)(int argc, char **argv);
 typedef struct { char function[TERM_NAME_MAX]; char name[TERM_NAME_MAX]; } term_binding_t;
-typedef struct { const char *name; term_handler_t handler; } term_function_t;
+typedef struct { const char *name; terminal_command_handler_t handler; } term_function_t;
 
 static term_binding_t bindings[TERM_MAX_COMMANDS];
 static int binding_count;
@@ -100,7 +99,7 @@ static int h_help(int argc,char **argv) {
     return 0;
 }
 
-/* Function names are resolved here; command aliases themselves live only in command.txt. */
+/* Built-ins are resolved here; bash_cmd_* handlers are added by the build. */
 static const term_function_t functions[] = {
     {"bash.echo",h_echo}, {"bash.clear",h_clear}, {"bash.ls",h_ls},
     {"bash.cd",h_cd}, {"bash.pwd",h_pwd}, {"bash.cat",h_cat},
@@ -111,10 +110,11 @@ static const term_function_t functions[] = {
     {"terminal.bash_test",h_bash_test}, {"terminal.poweroff",h_poweroff},
     {"terminal.help",h_help}
 };
-static term_handler_t resolve_function(const char *name) {
+static terminal_command_handler_t resolve_function(const char *name) {
     unsigned int i;
-    for(i=0;i<sizeof(functions)/sizeof(functions[0]);i++) if(teq(functions[i].name,name)) return functions[i].handler;
-    return 0;
+    for(i=0;i<sizeof(functions)/sizeof(functions[0]);i++)
+        if(teq(functions[i].name,name)) return functions[i].handler;
+    return terminal_auto_resolve(name);
 }
 static void config_error(int line_no, const char *what) {
     char num[16];
@@ -181,7 +181,7 @@ int terminal_init(void) {
 
 static int parse_and_run(const char *text) {
     char buf[TERM_LINE_MAX], *argv[TERM_MAX_ARGS]; char name[TERM_NAME_MAX];
-    unsigned int i=0,n=0; int argc=0,j; term_handler_t handler=0;
+    unsigned int i=0,n=0; int argc=0,j; terminal_command_handler_t handler=0;
     tcopy(buf,text,sizeof(buf));
     while(buf[i]==' '||buf[i]=='\t') i++;
     while(buf[i] && buf[i]!=' ' && buf[i]!='\t' && n+1<sizeof(name)) name[n++]=buf[i++];

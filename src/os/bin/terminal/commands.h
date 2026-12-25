@@ -5,6 +5,8 @@
 #define TERM_WARN  1   /* часть строк command.txt пропущена */
 #define TERM_ERR (-1)  /* запуск не удался: доступен только poweroff */
 
+typedef int (*terminal_command_handler_t)(int argc, char **argv);
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -12,6 +14,7 @@ extern "C" {
 int terminal_init(void);
 void INT_TERMINAL(void);
 int command(const char *text);
+terminal_command_handler_t terminal_auto_resolve(const char *name);
 #ifdef __cplusplus
 }
 #endif
