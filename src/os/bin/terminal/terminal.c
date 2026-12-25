@@ -1,6 +1,7 @@
 /* Veyro terminal: command aliases are loaded from /terminal/command.txt. */
 #include "../../SYSTEM.h"
 #include "input.h"
+#include "commands.h"
 #include "../bash/bash.h"
 #include "../../../test/test.h"
 #include "../../../kernel.h"
@@ -19,6 +20,7 @@ typedef struct { const char *name; term_handler_t handler; } term_function_t;
 static term_binding_t bindings[TERM_MAX_COMMANDS];
 static int binding_count;
 static int config_loaded;
+static int config_status;   /* TERM_OK / TERM_WARN / TERM_ERR */
 
 static unsigned int tlen(const char *s) { unsigned int n=0; if(s) while(s[n]) n++; return n; }
 static void tcopy(char *d, const char *s, unsigned int cap) {
@@ -54,7 +56,15 @@ static int h_echo(int argc,char **argv) {
     out[p]=0; bash.echo(out); return 0;
 }
 static int h_clear(int argc,char **argv) { (void)argc;(void)argv; bash.clear(); return 0; }
-static int h_ls(int argc,char **argv) { (void)argc;(void)argv; if(bash.ls) bash.ls(); return 0; }
+static int h_ls(int argc,char **argv) { return bash.ls(argc?argv[0]:"."); }
+static int h_cd(int argc,char **argv) { return bash.cd(argc?argv[0]:"/"); }
+static int h_pwd(int argc,char **argv) { (void)argc;(void)argv; bash.pwd(); return 0; }
+static int h_cat(int argc,char **argv) {
+    int i, r=0;
+    if(!argc) { print("usage: cat <file>...\n"); return -1; }
+    for(i=0;i<argc;i++) if(bash.cat(argv[i])) r=-1;
+    return r;
+}
 static int h_mode(int argc,char **argv) {
     const char *a=argc?argv[0]:""; int ok=1;
     if(!a[0]) print(video_get_mode()==VIDEO_MODE_GFX?"mode: gfx\n":"mode: text\n");
@@ -66,7 +76,7 @@ static int h_mode(int argc,char **argv) {
     return 0;
 }
 static int h_time(int argc,char **argv) { char t[12]; (void)argc;(void)argv; print(time_now(t,TIME_HH_MM_SS)); print("\n"); return 0; }
-static int h_sleep(int argc,char **argv) { time_sleep((unsigned int)str_to_int(argc?argv[0]:"0")); return 0; }
+static int h_sleep(int argc,char **argv) { int ms=str_to_int(argc?argv[0]:"0"); if(ms<0) { print("usage: sleep <ms>\n"); return -1; } time_sleep((unsigned int)ms); return 0; }
 static int h_gfx_test(int argc,char **argv) { (void)argc;(void)argv; gfx_test(); return 0; }
 static int h_thread_test(int argc,char **argv) { (void)argc;(void)argv; thread_test(); return 0; }
 static int h_bash_test(int argc,char **argv) { (void)argc;(void)argv; bash_test(); return 0; }
@@ -75,12 +85,14 @@ static int h_help(int argc,char **argv) {
     int i; (void)argc;(void)argv;
     print("Commands loaded from command.txt:\n");
     for(i=0;i<binding_count;i++) { print("  "); print(bindings[i].name); print("\n"); }
+    print("Always available: poweroff\n");
     return 0;
 }
 
 /* Function names are resolved here; command aliases themselves live only in command.txt. */
 static const term_function_t functions[] = {
     {"bash.echo",h_echo}, {"bash.clear",h_clear}, {"bash.ls",h_ls},
+    {"bash.cd",h_cd}, {"bash.pwd",h_pwd}, {"bash.cat",h_cat},
     {"terminal.mode",h_mode}, {"terminal.time",h_time}, {"terminal.sleep",h_sleep},
     {"terminal.gfx_test",h_gfx_test}, {"terminal.thread_test",h_thread_test},
     {"terminal.bash_test",h_bash_test}, {"terminal.poweroff",h_poweroff},
@@ -91,40 +103,64 @@ static term_handler_t resolve_function(const char *name) {
     for(i=0;i<sizeof(functions)/sizeof(functions[0]);i++) if(teq(functions[i].name,name)) return functions[i].handler;
     return 0;
 }
-static void parse_config_line(char *line) {
+static void config_error(int line_no, const char *what) {
+    char num[16];
+    print("\n  " TERM_CONFIG_PATH ":"); print(int_to_str(line_no,num,10));
+    print(": "); print(what);
+    if(config_status==TERM_OK) config_status=TERM_WARN;
+}
+static void parse_config_line(char *line, int line_no) {
     unsigned int j; char *value;
     trim(line);
     if(!line[0] || line[0]=='#') return;
     for(j=0;line[j] && line[j]!='=';j++);
-    if(line[j]!='=') return;
+    if(line[j]!='=') { config_error(line_no,"no '='"); return; }
     line[j]=0; trim(line); value=line+j+1; trim(value);
     if(value[0]=='"') {
         unsigned int n=tlen(value);
-        if(n<2 || value[n-1]!='"') return;
+        if(n<2 || value[n-1]!='"') { config_error(line_no,"unclosed quote"); return; }
         value[n-1]=0; value++;
     }
-    (void)add_binding(line,value);
+    if(!resolve_function(line)) { config_error(line_no,"unknown function"); return; }
+    if(add_binding(line,value)) config_error(line_no,"bad or duplicate command name");
 }
 static void load_command_file(void) {
-    char line[TERM_LINE_MAX]; int fd, n; unsigned int pos=0; char chunk[64];
-    binding_count=0; config_loaded=0;
+    char line[TERM_LINE_MAX]; int fd, n, line_no=1, too_long=0; unsigned int pos=0; char chunk[64];
+    binding_count=0; config_loaded=1; config_status=TERM_OK;
     fd=vfs_open(TERM_CONFIG_PATH,FS_O_READ);
     if(fd<0) {
-        print(TERM_CONFIG_PATH);
-        print("\n");
-        config_loaded=1;
+        print("\n  cannot open " TERM_CONFIG_PATH);
+        config_status=TERM_ERR;
         return;
     }
     while((n=vfs_read(fd,chunk,(int)sizeof(chunk)))>0) {
         int i;
         for(i=0;i<n;i++) {
-            if(chunk[i]=='\n') { line[pos]=0; parse_config_line(line); pos=0; }
+            if(chunk[i]=='\n') {
+                line[pos]=0;
+                if(too_long) config_error(line_no,"line too long"); else parse_config_line(line,line_no);
+                pos=0; too_long=0; line_no++;
+            }
             else if(pos+1<sizeof(line)) line[pos++]=chunk[i];
-            else pos=0; /* discard an overlong malformed line */
+            else too_long=1;
         }
     }
-    if(pos) { line[pos]=0; parse_config_line(line); }
-    vfs_close(fd); config_loaded=1;
+    if(too_long) config_error(line_no,"line too long");
+    else if(pos) { line[pos]=0; parse_config_line(line,line_no); }
+    vfs_close(fd);
+    if(n<0) { print("\n  read error: " TERM_CONFIG_PATH); config_status=TERM_ERR; }
+    else if(!binding_count) { print("\n  no commands in " TERM_CONFIG_PATH); config_status=TERM_ERR; }
+}
+
+int terminal_init(void) {
+    load_command_file();
+    if(!bash.echo || !bash.clear || !bash.ls || !bash.cat || !bash.cd || !bash.pwd || !bash.input) {
+        print("\n  bash is not initialized");
+        config_status=TERM_ERR;
+    }
+    if(config_status==TERM_ERR) binding_count=0;   /* остаётся только poweroff */
+    if(config_status!=TERM_OK) print("\n");
+    return config_status;
 }
 
 static int parse_and_run(const char *text) {
@@ -141,17 +177,20 @@ static int parse_and_run(const char *text) {
         else { argv[argc++]=&buf[i]; while(buf[i] && buf[i]!=' ' && buf[i]!='\t') i++; if(buf[i]) buf[i++]=0; }
     }
     for(j=0;j<binding_count;j++) if(teq(bindings[j].name,name)) { handler=resolve_function(bindings[j].function); break; }
+    if(!handler && teq(name,"poweroff")) handler=h_poweroff;   /* есть всегда */
     if(!handler) { print("unknown command: "); print(name); print("\n"); return -1; }
     return handler(argc,argv);
 }
 
 /* Programmatic entry point: execute the same commands as the interactive terminal. */
-int command(const char *text) { if(!config_loaded) load_command_file(); return parse_and_run(text); }
+int command(const char *text) { if(!config_loaded) (void)terminal_init(); return parse_and_run(text); }
 
 void INT_TERMINAL(void) {
-    char buf[TERM_LINE_MAX];
-    if(!config_loaded) load_command_file();
+    char buf[TERM_LINE_MAX], cwd[TERM_LINE_MAX];
+    if(!config_loaded) (void)terminal_init();
+    if(config_status==TERM_ERR) print("terminal started with errors, only 'poweroff' is available\n");
     while(GET_RUN()) {
+        if(config_status!=TERM_ERR && fs_getcwd(cwd,sizeof(cwd))==0) { print(cwd); print(" "); }
         print("$ "); input(buf,sizeof(buf),0);
         if(command(buf)==1) break;
     }

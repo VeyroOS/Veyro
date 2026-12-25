@@ -3,11 +3,14 @@
 //
 #include "../ALL.h"
 #include "INT.h"
+#include "../../os/bin/terminal/commands.h"
 
 #include "../../os/desktop/render/render.hpp"
 
 #define OK   "\x1B[37m[\x1B[32m OK \x1B[37m]\n"
 #define NA   "\x1B[37m[\x1B[33m N/A \x1B[37m]\n"
+#define ERR  "\x1B[37m[\x1B[31m ERR \x1B[37m]\n"
+#define WARN "\x1B[37m[\x1B[33m WARN \x1B[37m]\n"
 #define DYN  "\x1B[37m[\x1B[36m DYN \x1B[37m]\n"
 desktop desktop;
 #if (!DEFAULT_VIDEO_MODE)
@@ -27,15 +30,17 @@ void INT_KERNEL(uint32_t multiboot_addr) {
     clear_screen();
 
     print("file system: ");
-    fs_init();
-    print(OK);
+    print(fs_mount_ramdisk(multiboot_addr) == 0 ? OK : ERR);
 
     print("screen:   ");
     print(OK);
 
     print("bash:     ");
-    INT_BASH();
-    print(OK);
+    print(INT_BASH() == 0 ? OK : ERR);
+
+    print("terminal: ");
+    int term = terminal_init();   /* сообщения об ошибках печатает сама */
+    print(term == TERM_OK ? OK : term == TERM_WARN ? WARN : ERR);
 
     print("graphics: ");
     print(video_gfx_available() ? OK : NA);
@@ -66,14 +71,14 @@ void INT_KERNEL(uint32_t multiboot_addr) {
 
 
     if (video_gfx_available()) {
-        #if (DEBUG)
-            print("\n");
-        #else
+        if (DEBUG || term != TERM_OK)
+            print("\n");          /* ошибки запуска не стираем */
+        else
             clear_screen();
-        #endif
         print("F1 = text mode, F2 = graphics mode, F12 = toggle\n");
         print("graphics mode shows the desktop (drawing test: gfx-test). type help\n\n");
-        if (!video_set_mode(DEFAULT_VIDEO_MODE)) {
+        /* при ошибке терминала остаёмся в тексте, чтобы её было видно */
+        if (!video_set_mode(term == TERM_ERR ? 0 : DEFAULT_VIDEO_MODE)) {
             video_set_mode(0);
             clear_screen();
             print("ERR\n");

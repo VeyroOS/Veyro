@@ -9,10 +9,14 @@ typedef struct {
     char* (*input)(const char* prompt, int secret);
     void  (*echo)(const char* text);
     void  (*clear)(void);
-    void  (*ls)(void);
+    int   (*ls)(const char* path);   /* 0 — успех, -1 — ошибка */
+    int   (*cat)(const char* path);
+    int   (*cd)(const char* path);
+    void  (*pwd)(void);
 } bash_t;
 
-void INT_BASH(void);
+/** Заполняет таблицу bash. 0 — все функции на месте, -1 — нет. */
+int INT_BASH(void);
 
 extern bash_t bash;
 

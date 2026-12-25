@@ -38,6 +38,11 @@ int fs_list(const char *dir, char *out, int max);
 int fs_exists(const char *path);
 int fs_read_meta(const char *path, fs_meta_t *meta);
 int fs_sync(void);
+int fs_chdir(const char *path);
+int fs_getcwd(char *out, int max);
+int fs_readlink(const char *path, char *out, int max);
+/* Монтирует ext2-образ, загруженный GRUB как multiboot-модуль. */
+int fs_mount_ramdisk(unsigned int multiboot_addr);
 
 #ifdef __cplusplus
 }

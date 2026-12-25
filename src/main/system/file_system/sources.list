@@ -15,3 +15,5 @@ main/system/file_system/fs_list.c
 main/system/file_system/fs_exists.c
 main/system/file_system/fs_read_meta.c
 main/system/file_system/fs_sync.c
+main/system/file_system/fs_cwd.c
+main/system/file_system/backends/ramdisk.c

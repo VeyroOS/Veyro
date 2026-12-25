@@ -216,6 +216,34 @@ print("ERROR: multiboot header not found in first 8K")
 sys.exit(1)
 PY
 
+# ---- Файловая система: *.md *.txt *.link *.app из src/ -> build/rootfs -> ext2 ----
+MKE2FS=$(command -v mke2fs || echo /usr/sbin/mke2fs)
+[ -x "$MKE2FS" ] || { echo "MISSING: mke2fs (пакет e2fsprogs)"; exit 1; }
+
+ROOTFS=build/rootfs
+rm -rf "$ROOTFS" build/rootfs.img iso/src
+mkdir -p "$ROOTFS"
+# каталоги src/os нужны все, даже пустые (например /home)
+while IFS= read -r -d '' d; do
+    mkdir -p "$ROOTFS/$d"
+done < <(cd src && find os -type d -print0)
+while IFS= read -r -d '' f; do
+    f="${f#./}"
+    mkdir -p "$ROOTFS/$(dirname "$f")"
+    cp "src/$f" "$ROOTFS/$f"
+    echo "FS  $f"
+done < <(cd src && find . -type f \( -name "*.md" -o -name "*.txt" -o -name "*.link" -o -name "*.app" \) -print0)
+
+# размер образа в КБ: содержимое с запасом; inode: по числу файлов с запасом
+FS_KB=$(( $(du -sk "$ROOTFS" | cut -f1) * 2 + 1024 ))
+FS_INODES=$(( $(find "$ROOTFS" | wc -l) * 2 + 64 ))
+# только те возможности ext2, которые умеет читать ядро
+"$MKE2FS" -q -F -t ext2 -O none,filetype -b 1024 -I 128 -N "$FS_INODES" \
+    -d "$ROOTFS" build/rootfs.img "$FS_KB"
+# служебный lost+found системе не нужен (debugfs из того же пакета e2fsprogs)
+DEBUGFS=$(command -v debugfs || echo /usr/sbin/debugfs)
+[ -x "$DEBUGFS" ] && "$DEBUGFS" -w -R "rmdir lost+found" build/rootfs.img >/dev/null 2>&1 || true
+
 # GRUB
 mkdir -p iso/boot/grub
 
@@ -236,6 +264,7 @@ background_image /boot/grub/white_logo.png
 
 menuentry "$OS_NAME" {
     multiboot /boot/$OS_NAME.bin
+    module /boot/rootfs.img
     boot
 }
 EOF
@@ -243,6 +272,10 @@ EOF
 
 # ISO
 cp "build/$OS_NAME.bin" "iso/boot/$OS_NAME.bin"
+cp build/rootfs.img iso/boot/rootfs.img
+# те же файлы видны и просто на диске .iso, в папке /src
+mkdir -p iso/src
+cp -r "$ROOTFS"/. iso/src/
 
 echo "ISO build/$OS_NAME.iso"
 grub-mkrescue -o "build/$OS_NAME.iso" iso

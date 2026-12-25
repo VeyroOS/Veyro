@@ -4,6 +4,7 @@
 #define VFS_MAX_BACKENDS 4
 #define VFS_MAX_FDS 32
 #define VFS_PATH_MAX 256
+#define VFS_LINK_DEPTH 8
 typedef struct vfs_node_info { unsigned int size; unsigned int inode; unsigned char type; unsigned char attributes; } vfs_node_info_t;
 typedef struct vfs_backend {
  const char *name;
@@ -34,4 +35,7 @@ int vfs_list(const char *path,char *out,int max);
 int vfs_stat(const char *path,vfs_node_info_t *info);
 int vfs_exists(const char *path);
 int vfs_sync(void);
+int vfs_chdir(const char *path);
+int vfs_getcwd(char *out,int max);
+int vfs_readlink(const char *path,char *out,int max);
 #endif

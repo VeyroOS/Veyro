@@ -15,10 +15,12 @@ Veyro — минимальная 32-битная операционная сис
 Запуск
 
 ```bash
-qemu-system-i386 -cdrom build/Veyro.iso -display gtk,zoom-to-fit=on -vga std -m 128M
+./tool/run.sh
 ```
-
--vga std нужен для графического режима (Bochs VBE).
+или
+```bash
+sh tool/run.sh
+```
 
 ## Управление
 ---
