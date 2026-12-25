@@ -14,7 +14,6 @@
 #define TERM_CONFIG_PATH "/bin/terminal/command.txt"
 
 typedef struct { char function[TERM_NAME_MAX]; char name[TERM_NAME_MAX]; } term_binding_t;
-typedef struct { const char *name; terminal_command_handler_t handler; } term_function_t;
 
 static term_binding_t bindings[TERM_MAX_COMMANDS];
 static int binding_count;
@@ -50,32 +49,26 @@ static int add_binding(const char *fn, const char *name) {
     binding_count++; return 0;
 }
 
-static int h_echo(int argc,char **argv) {
+int bash_cmd_echo(int argc,char **argv) {
     char out[TERM_LINE_MAX]; unsigned int p=0; int i;
     for(i=0;i<argc;i++) { unsigned int j=0; if(i && p+1<sizeof(out)) out[p++]=' '; while(argv[i][j] && p+1<sizeof(out)) out[p++]=argv[i][j++]; }
     out[p]=0; bash.echo(out); return 0;
 }
-static int h_clear(int argc,char **argv) { (void)argc;(void)argv; bash.clear(); return 0; }
-static int h_ls(int argc,char **argv) { return bash.ls(argc?argv[0]:"."); }
-static int h_cd(int argc,char **argv) { return bash.cd(argc?argv[0]:"/"); }
-static int h_pwd(int argc,char **argv) { (void)argc;(void)argv; bash.pwd(); return 0; }
-static int h_cat(int argc,char **argv) {
+int bash_cmd_clear(int argc,char **argv) { (void)argc;(void)argv; bash.clear(); return 0; }
+int bash_cmd_ls(int argc,char **argv) { return bash.ls(argc?argv[0]:"."); }
+int bash_cmd_cd(int argc,char **argv) { return bash.cd(argc?argv[0]:"/"); }
+int bash_cmd_pwd(int argc,char **argv) { (void)argc;(void)argv; bash.pwd(); return 0; }
+int bash_cmd_cat(int argc,char **argv) {
     int i, r=0;
     if(!argc) { print("usage: cat <file>...\n"); return -1; }
     for(i=0;i<argc;i++) if(bash.cat(argv[i])) r=-1;
     return r;
 }
-static int h_ln(int argc,char **argv) {
+int bash_cmd_ln(int argc,char **argv) {
     if(argc!=2) { print("usage: ln <target> <link>\n"); return -1; }
     return bash.ln(argv[0],argv[1]);
 }
-static int h_mkdir(int argc,char **argv) {
-    int i, r=0;
-    if(!argc) { print("usage: mkdir <directory>...\n"); return -1; }
-    for(i=0;i<argc;i++) if(bash.mkdir(argv[i])) r=-1;
-    return r;
-}
-static int h_mode(int argc,char **argv) {
+int terminal_cmd_mode(int argc,char **argv) {
     const char *a=argc?argv[0]:""; int ok=1;
     if(!a[0]) print(video_get_mode()==VIDEO_MODE_GFX?"mode: gfx\n":"mode: text\n");
     else if(teq(a,"text")) ok=video_set_mode(VIDEO_MODE_TEXT);
@@ -85,13 +78,13 @@ static int h_mode(int argc,char **argv) {
     if(!ok) print("graphics is not available\n");
     return 0;
 }
-static int h_time(int argc,char **argv) { char t[12]; (void)argc;(void)argv; print(time_now(t,TIME_HH_MM_SS)); print("\n"); return 0; }
-static int h_sleep(int argc,char **argv) { int ms=str_to_int(argc?argv[0]:"0"); if(ms<0) { print("usage: sleep <ms>\n"); return -1; } time_sleep((unsigned int)ms); return 0; }
-static int h_gfx_test(int argc,char **argv) { (void)argc;(void)argv; gfx_test(); return 0; }
-static int h_thread_test(int argc,char **argv) { (void)argc;(void)argv; thread_test(); return 0; }
-static int h_bash_test(int argc,char **argv) { (void)argc;(void)argv; bash_test(); return 0; }
-static int h_poweroff(int argc,char **argv) { (void)argc;(void)argv; poweroff(); return 1; }
-static int h_help(int argc,char **argv) {
+int terminal_cmd_time(int argc,char **argv) { char t[12]; (void)argc;(void)argv; print(time_now(t,TIME_HH_MM_SS)); print("\n"); return 0; }
+int terminal_cmd_sleep(int argc,char **argv) { int ms=str_to_int(argc?argv[0]:"0"); if(ms<0) { print("usage: sleep <ms>\n"); return -1; } time_sleep((unsigned int)ms); return 0; }
+int terminal_cmd_gfx_test(int argc,char **argv) { (void)argc;(void)argv; gfx_test(); return 0; }
+int terminal_cmd_thread_test(int argc,char **argv) { (void)argc;(void)argv; thread_test(); return 0; }
+int terminal_cmd_bash_test(int argc,char **argv) { (void)argc;(void)argv; bash_test(); return 0; }
+int terminal_cmd_poweroff(int argc,char **argv) { (void)argc;(void)argv; poweroff(); return 1; }
+int terminal_cmd_help(int argc,char **argv) {
     int i; (void)argc;(void)argv;
     print("Commands loaded from command.txt:\n");
     for(i=0;i<binding_count;i++) { print("  "); print(bindings[i].name); print("\n"); }
@@ -99,21 +92,7 @@ static int h_help(int argc,char **argv) {
     return 0;
 }
 
-/* Built-ins are resolved here; bash_cmd_* handlers are added by the build. */
-static const term_function_t functions[] = {
-    {"bash.echo",h_echo}, {"bash.clear",h_clear}, {"bash.ls",h_ls},
-    {"bash.cd",h_cd}, {"bash.pwd",h_pwd}, {"bash.cat",h_cat},
-    {"bash.ln",h_ln},
-    {"bash.mkdir",h_mkdir},
-    {"terminal.mode",h_mode}, {"terminal.time",h_time}, {"terminal.sleep",h_sleep},
-    {"terminal.gfx_test",h_gfx_test}, {"terminal.thread_test",h_thread_test},
-    {"terminal.bash_test",h_bash_test}, {"terminal.poweroff",h_poweroff},
-    {"terminal.help",h_help}
-};
 static terminal_command_handler_t resolve_function(const char *name) {
-    unsigned int i;
-    for(i=0;i<sizeof(functions)/sizeof(functions[0]);i++)
-        if(teq(functions[i].name,name)) return functions[i].handler;
     return terminal_auto_resolve(name);
 }
 static void config_error(int line_no, const char *what) {
@@ -169,7 +148,7 @@ int terminal_init(void) {
     load_command_file();
     terminal_initialized=1;
     if(!bash.echo || !bash.clear || !bash.ls || !bash.cat || !bash.cd ||
-       !bash.pwd || !bash.input || !bash.ln || !bash.mkdir) {
+       !bash.pwd || !bash.input || !bash.ln) {
         bash_ready=0;
         print("\n  bash is not initialized");
         config_status=TERM_ERR;
@@ -193,7 +172,7 @@ static int parse_and_run(const char *text) {
         else { argv[argc++]=&buf[i]; while(buf[i] && buf[i]!=' ' && buf[i]!='\t') i++; if(buf[i]) buf[i++]=0; }
     }
     for(j=0;j<binding_count;j++) if(teq(bindings[j].name,name)) { handler=resolve_function(bindings[j].function); break; }
-    if(!handler && teq(name,"poweroff")) handler=h_poweroff;   /* есть всегда */
+    if(!handler && teq(name,"poweroff")) handler=terminal_cmd_poweroff;   /* есть всегда */
     if(!handler) { print("unknown command: "); print(name); print("\n"); return -1; }
     return handler(argc,argv);
 }

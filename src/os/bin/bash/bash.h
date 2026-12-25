@@ -14,7 +14,6 @@ typedef struct {
     int   (*cd)(const char* path);
     void  (*pwd)(void);
     int   (*ln)(const char *target, const char *linkpath);
-    int   (*mkdir)(const char *path);
 
 } bash_t;
 

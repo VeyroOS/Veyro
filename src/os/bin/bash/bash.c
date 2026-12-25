@@ -10,9 +10,8 @@ int INT_BASH(void) {
     bash_init_cat();
     bash_init_cd();
     bash_init_ln();
-    bash_init_mkdir();
     return (bash.input && bash.echo && bash.clear && bash.ls &&
-            bash.cat && bash.cd && bash.pwd && bash.ln && bash.mkdir) ? 0 : -1;
+            bash.cat && bash.cd && bash.pwd && bash.ln) ? 0 : -1;
 }
 
 

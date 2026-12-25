@@ -1,6 +1,6 @@
 # Format: function="command typed by the user"
 # Reloaded before each command; handlers receive command arguments in order.
-# Custom handler: int bash_cmd_<name>(int argc, char **argv); configure as bash.<name>="alias".
+# Add int bash_cmd_<name>(int argc, char **argv), then configure bash.<name>="alias".
 bash.echo="echo"
 bash.clear="clear"
 bash.ls="ls"
@@ -8,8 +8,6 @@ bash.cd="cd"
 bash.pwd="pwd"
 bash.cat="cat"
 bash.ln="ln"
-bash.mkdir="mkdir"
-
 terminal.mode="mode"
 terminal.time="time"
 terminal.sleep="sleep"
