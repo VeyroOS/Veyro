@@ -12,4 +12,5 @@ void bash_init_ls(void);
 void bash_init_cat(void);
 void bash_init_cd(void);
 void bash_init_ln(void);
+void bash_init_mkdir(void);
 #endif //OS_PRIVATE_BASH_H

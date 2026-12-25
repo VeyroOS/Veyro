@@ -1,4 +1,4 @@
-/* Veyro terminal: command aliases are loaded from /terminal/command.txt. */
+/* Veyro terminal: command aliases are loaded from /bin/terminal/command.txt. */
 #include "../../SYSTEM.h"
 #include "input.h"
 #include "commands.h"
@@ -19,7 +19,8 @@ typedef struct { const char *name; term_handler_t handler; } term_function_t;
 
 static term_binding_t bindings[TERM_MAX_COMMANDS];
 static int binding_count;
-static int config_loaded;
+static int terminal_initialized;
+static int bash_ready;
 static int config_status;   /* TERM_OK / TERM_WARN / TERM_ERR */
 
 static unsigned int tlen(const char *s) { unsigned int n=0; if(s) while(s[n]) n++; return n; }
@@ -65,6 +66,12 @@ static int h_cat(int argc,char **argv) {
     for(i=0;i<argc;i++) if(bash.cat(argv[i])) r=-1;
     return r;
 }
+static int h_mkdir(int argc,char **argv) {
+    int i, r=0;
+    if(!argc) { print("usage: mkdir <directory>...\n"); return -1; }
+    for(i=0;i<argc;i++) if(bash.mkdir(argv[i])) r=-1;
+    return r;
+}
 static int h_mode(int argc,char **argv) {
     const char *a=argc?argv[0]:""; int ok=1;
     if(!a[0]) print(video_get_mode()==VIDEO_MODE_GFX?"mode: gfx\n":"mode: text\n");
@@ -93,6 +100,7 @@ static int h_help(int argc,char **argv) {
 static const term_function_t functions[] = {
     {"bash.echo",h_echo}, {"bash.clear",h_clear}, {"bash.ls",h_ls},
     {"bash.cd",h_cd}, {"bash.pwd",h_pwd}, {"bash.cat",h_cat},
+    {"bash.mkdir",h_mkdir},
     {"terminal.mode",h_mode}, {"terminal.time",h_time}, {"terminal.sleep",h_sleep},
     {"terminal.gfx_test",h_gfx_test}, {"terminal.thread_test",h_thread_test},
     {"terminal.bash_test",h_bash_test}, {"terminal.poweroff",h_poweroff},
@@ -126,7 +134,7 @@ static void parse_config_line(char *line, int line_no) {
 }
 static void load_command_file(void) {
     char line[TERM_LINE_MAX]; int fd, n, line_no=1, too_long=0; unsigned int pos=0; char chunk[64];
-    binding_count=0; config_loaded=1; config_status=TERM_OK;
+    binding_count=0; config_status=TERM_OK;
     fd=vfs_open(TERM_CONFIG_PATH,FS_O_READ);
     if(fd<0) {
         print("\n  cannot open " TERM_CONFIG_PATH);
@@ -154,10 +162,13 @@ static void load_command_file(void) {
 
 int terminal_init(void) {
     load_command_file();
-    if(!bash.echo || !bash.clear || !bash.ls || !bash.cat || !bash.cd || !bash.pwd || !bash.input) {
+    terminal_initialized=1;
+    if(!bash.echo || !bash.clear || !bash.ls || !bash.cat || !bash.cd ||
+       !bash.pwd || !bash.input || !bash.mkdir) {
+        bash_ready=0;
         print("\n  bash is not initialized");
         config_status=TERM_ERR;
-    }
+    } else bash_ready=1;
     if(config_status==TERM_ERR) binding_count=0;   /* остаётся только poweroff */
     if(config_status!=TERM_OK) print("\n");
     return config_status;
@@ -183,11 +194,18 @@ static int parse_and_run(const char *text) {
 }
 
 /* Programmatic entry point: execute the same commands as the interactive terminal. */
-int command(const char *text) { if(!config_loaded) (void)terminal_init(); return parse_and_run(text); }
+int command(const char *text) {
+    if(!terminal_initialized) (void)terminal_init();
+    else {
+        load_command_file();
+        if(!bash_ready || config_status==TERM_ERR) binding_count=0;
+    }
+    return parse_and_run(text);
+}
 
 void INT_TERMINAL(void) {
     char buf[TERM_LINE_MAX], cwd[TERM_LINE_MAX];
-    if(!config_loaded) (void)terminal_init();
+    (void)terminal_init();
     if(config_status==TERM_ERR) print("terminal started with errors, only 'poweroff' is available\n");
     while(GET_RUN()) {
         if(config_status!=TERM_ERR && fs_getcwd(cwd,sizeof(cwd))==0) { print(cwd); print(" "); }

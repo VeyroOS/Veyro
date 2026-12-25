@@ -1,4 +1,5 @@
 # Format: function="command typed by the user"
+# Reloaded before each command; handlers receive command arguments in order.
 bash.echo="echo"
 bash.clear="clear"
 bash.ls="ls"
@@ -6,6 +7,7 @@ bash.cd="cd"
 bash.pwd="pwd"
 bash.cat="cat"
 bash.ln="ln"
+bash.mkdir="mkdir"
 
 terminal.mode="mode"
 terminal.time="time"
