@@ -74,8 +74,15 @@ static int resolve_path(const char*in,char out[VFS_PATH_MAX],int follow_last){
    if(++depth>VFS_LINK_DEPTH||read_link(link,target))return -1;
    if(join(next,target,work+pos))return -1;
    scopy(work,next,sizeof(work));pos=0;
-   if(target[0]=='/'){scopy(cur,client_root,sizeof(cur));scopy(floor,client_root,sizeof(floor));}
-   else scopy(floor,system_root,sizeof(floor)); /* путь от каталога ссылки */
+   if(target[0]=='/'){
+    scopy(cur,client_root,sizeof(cur));
+    scopy(floor,client_root,sizeof(floor));
+   }else{
+    /* относительный target: начинаем от каталога, где лежит .link, floor = system_root */
+    scopy(cur,link,sizeof(cur));
+    parent(cur);                 /* каталог самой ссылки */
+    scopy(floor,system_root,sizeof(floor));
+   }
    continue;
   }
   if(follow){scopy(cur,link,sizeof(cur));continue;}
