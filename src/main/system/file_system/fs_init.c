@@ -1,8 +1,6 @@
 #include "fs.h"
 
 int fs_init(void) {
-    if (fs_backend_init()) {
-        fs_s
-    }
+    return fs_backend_init();
 }
 

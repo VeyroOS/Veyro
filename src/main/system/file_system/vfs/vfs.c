@@ -22,6 +22,9 @@ static int join(char out[VFS_PATH_MAX],const char*a,const char*b){unsigned int i
 static void parent(char*p){unsigned int n=slen(p);while(n>1&&p[n-1]!='/')n--;if(n>1)n--;p[n]=0;}
 /* 0 файл, 1 каталог, 2 прочее, -1 нет такого пути. */
 static int node_type(const char*p){vfs_node_info_t i;const vfs_backend_t*o=backends[active].ops;if(!o->stat||o->stat(backends[active].ctx,p,&i))return -1;return i.type;}
+/* Проводник в system_root: только "<client_root>/root.link" в корне клиента. */
+#define VFS_GATEWAY_NAME "root.link"
+static int is_gateway(const char*p){char g[VFS_PATH_MAX];return !join(g,client_root,VFS_GATEWAY_NAME)&&seq(p,g);}
 /* Читает первую строку .link-файла без пробелов по краям. */
 static int read_link(const char*p,char out[VFS_PATH_MAX]){
  const vfs_backend_t*o=backends[active].ops;void*c=backends[active].ctx,*h=0;char raw[VFS_PATH_MAX];int n,a=0,b=0;
@@ -39,7 +42,10 @@ static int read_link(const char*p,char out[VFS_PATH_MAX]){
 /*
  * Превращает путь пользователя в полный путь внутри файловой системы.
  *  "/x"  — от client_root, через ".." выше него выйти нельзя;
- *  "x"   — от текущего каталога, ".." доходит до system_root.
+ *  "x"   — от текущего каталога, ".." тоже заперт в client_root;
+ *          если cwd уже в системной части (через проводник) — в system_root.
+ * Проводник: "<client_root>/root.link" — единственная ссылка, чья
+ * относительная цель поднимается до system_root.
  * Ссылки "<имя>.link" раскрываются на ходу; "<имя>" тоже находит "<имя>.link".
  * follow_last=0 — не раскрывать ссылку в последнем компоненте.
  * Вызывать под lock_vfs().
@@ -52,7 +58,7 @@ static int resolve_path(const char*in,char out[VFS_PATH_MAX],int follow_last){
   if(!privileged)return -1;
   pos=5;scopy(cur,system_root,sizeof(cur));scopy(floor,system_root,sizeof(floor));
  }else if(work[0]=='/'){scopy(cur,client_root,sizeof(cur));scopy(floor,client_root,sizeof(floor));}
- else{scopy(cur,cwd_path,sizeof(cur));scopy(floor,system_root,sizeof(floor));}
+ else{scopy(cur,cwd_path,sizeof(cur));scopy(floor,inside(cwd_path,client_root)?client_root:system_root,sizeof(floor));}
  for(;;){
   while(work[pos]=='/')pos++;
   if(!work[pos])break;
@@ -78,10 +84,11 @@ static int resolve_path(const char*in,char out[VFS_PATH_MAX],int follow_last){
     scopy(cur,client_root,sizeof(cur));
     scopy(floor,client_root,sizeof(floor));
    }else{
-    /* относительный target: начинаем от каталога, где лежит .link, floor = system_root */
+    /* относительный target: от каталога ссылки, floor = client_root;
+       проводник root.link — единственное исключение, ему можно до system_root */
     scopy(cur,link,sizeof(cur));
     parent(cur);                 /* каталог самой ссылки */
-    scopy(floor,system_root,sizeof(floor));
+    scopy(floor,is_gateway(link)?system_root:client_root,sizeof(floor));
    }
    continue;
   }
