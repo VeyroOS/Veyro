@@ -6,12 +6,7 @@ int INT_BASH(void) {
     bash_init_clear();
     bash_init_echo();
     bash_init_input();
-    bash_init_ls();
-    bash_init_cat();
-    bash_init_cd();
-    bash_init_ln();
-    return (bash.input && bash.echo && bash.clear && bash.ls &&
-            bash.cat && bash.cd && bash.pwd && bash.ln) ? 0 : -1;
+    return (bash.input && bash.echo && bash.clear) ? 0 : -1;
 }
 
 

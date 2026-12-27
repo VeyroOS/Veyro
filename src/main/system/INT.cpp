@@ -39,8 +39,7 @@ void INT_KERNEL(uint32_t multiboot_addr) {
     print(INT_BASH() == 0 ? OK : ERR);
 
     print("terminal: ");
-    int term = terminal_init();   /* сообщения об ошибках печатает сама */
-    print(term == TERM_OK ? OK : term == TERM_WARN ? WARN : ERR);
+    print(INT_TERMINAL() ? OK : NA);
 
     print("graphics: ");
     print(video_gfx_available() ? OK : NA);
@@ -71,14 +70,15 @@ void INT_KERNEL(uint32_t multiboot_addr) {
 
 
     if (video_gfx_available()) {
-        if (DEBUG || term != TERM_OK)
+        #if (DEBUG)
             print("\n");          /* ошибки запуска не стираем */
-        else
+        #else
             clear_screen();
+        #endif
         print("F1 = text mode, F2 = graphics mode, F12 = toggle\n");
         print("graphics mode shows the desktop (drawing test: gfx-test). type help\n\n");
         /* при ошибке терминала остаёмся в тексте, чтобы её было видно */
-        if (!video_set_mode(term == TERM_ERR ? 0 : DEFAULT_VIDEO_MODE)) {
+        if (!video_set_mode(1)) {
             video_set_mode(0);
             clear_screen();
             print("ERR\n");

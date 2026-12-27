@@ -189,22 +189,6 @@ if [ ! -f "$GEN/images_table.o" ]; then
         -c "$GEN/images_table.c" -o "$GEN/images_table.o"
 fi
 
-# Таблица обработчиков генерируется из command.txt.
-python3 tool/gen_terminal_commands.py "$GEN/terminal_commands.c" src/os/bin/terminal/command.txt
-if [ ! -f "$GEN/terminal_commands.o" ] || [ "$GEN/terminal_commands.c" -nt "$GEN/terminal_commands.o" ]; then
-    echo "CC  $GEN/terminal_commands.c"
-    ./zig/zig cc \
-        -target x86-freestanding \
-        -ffreestanding \
-        -nostdlib \
-        -m32 \
-        -fno-builtin \
-        -mno-sse -mno-mmx \
-        -fno-sanitize=undefined \
-        -Isrc \
-        -Isrc/main \
-        -c "$GEN/terminal_commands.c" -o "$GEN/terminal_commands.o"
-fi
 
 # Линковка
 echo "LD  build/$OS_NAME.bin"

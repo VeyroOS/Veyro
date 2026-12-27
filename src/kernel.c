@@ -35,7 +35,6 @@ static void call_global_ctors(void) {
 void kernel_main(uint32_t multiboot_addr) {
     call_global_ctors();   /* конструкторы глобальных C++-объектов */
     INT_KERNEL(multiboot_addr);
-    // login();          // раскомментируйте, если нужен вход
     INT_TERMINAL();
 
     while (RUN) {

@@ -1,6 +1,9 @@
 #include "fs.h"
 
 int fs_init(void) {
-    return fs_backend_init();
+    static int temp;
+    temp = fs_backend_init();
+    fs_chdir("/");
+    return temp;
 }
 
